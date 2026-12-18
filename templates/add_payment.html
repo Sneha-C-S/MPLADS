@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Add Payment | MPLADS{% endblock %}
+{% block page_heading %}Add Payment{% endblock %}
+{% block page_subheading %}Enter claim details and attach documents for OCR-assisted review{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2>Manual Payment Submission</h2><a href="{{ url_for('payments_list') }}" class="btn btn-sm btn-secondary">Payment History</a></div>
+  {% if not projects %}
+  <div class="empty-state">No project is assigned or available to you. Contact an administrator or <a href="{{ url_for('add_project') }}">add a project</a>.</div>
+  {% else %}
+  <form method="POST" action="{{ url_for('add_payment') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group"><label for="payment_code">Payment reference</label><input id="payment_code" class="form-control" value="{{ payment_code }}" readonly></div>
+      <div class="form-group"><label for="project_id">Project *</label><select id="project_id" name="project_id" class="form-control" required><option value="">-- Select project --</option>{% for p in projects %}<option value="{{ p.project_id }}" {% if form.get('project_id') == p.project_id %}selected{% endif %}>{{ p.project_id }} — {{ p.project_name }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label for="contractor_name">Contractor name *</label><input id="contractor_name" name="contractor_name" class="form-control" maxlength="160" required value="{{ form.get('contractor_name', '') }}"></div>
+      <div class="form-group"><label for="bill_number">Bill / invoice number *</label><input id="bill_number" name="bill_number" class="form-control" maxlength="100" required value="{{ form.get('bill_number', '') }}"></div>
+      <div class="form-group"><label for="invoice_amount">Invoice amount (INR) *</label><input type="number" step="0.01" min="0" id="invoice_amount" name="invoice_amount" class="form-control" required value="{{ form.get('invoice_amount', '') }}"></div>
+      <div class="form-group"><label for="payment_date">Payment / transaction date *</label><input type="date" id="payment_date" name="payment_date" class="form-control" required value="{{ form.get('payment_date', '') }}"></div>
+      <div class="form-group full-width"><label for="transaction_id">Transaction ID / UTR (if available)</label><input id="transaction_id" name="transaction_id" class="form-control" maxlength="100" value="{{ form.get('transaction_id', '') }}"></div>
+      <div class="form-group"><label for="invoice_doc">Invoice (PDF, JPG, PNG; max 8 MB)</label><input type="file" id="invoice_doc" name="invoice_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+      <div class="form-group"><label for="bank_proof_doc">Bank transaction proof (PDF, JPG, PNG; max 8 MB)</label><input type="file" id="bank_proof_doc" name="bank_proof_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+      <div class="form-group"><label for="work_order_doc">Work order (PDF, JPG, PNG; max 8 MB)</label><input type="file" id="work_order_doc" name="work_order_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+      <div class="form-group"><label for="measurement_book_doc">Measurement book (PDF, JPG, PNG; max 8 MB)</label><input type="file" id="measurement_book_doc" name="measurement_book_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+    </div>
+    <div class="alert-banner info" style="margin-top:14px;">Uploaded documents are processed locally. OCR suggestions must be confirmed by an officer; missing values remain Unknown. AI checks are advisory and never approve a payment.</div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Upload and Analyze</button><a href="{{ url_for('payments_list') }}" class="btn btn-outline">Cancel</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

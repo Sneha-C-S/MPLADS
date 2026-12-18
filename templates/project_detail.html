@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ project['project_id'] }} | MPLADS Monitoring{% endblock %}
+{% block page_heading %}Project Details: {{ project['project_id'] }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>{{ project['project_name'] }}</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ url_for('edit_project', project_id=project['project_id']) }}" class="btn btn-sm btn-primary">Edit Project</a>
+      <a href="{{ url_for('add_expense', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">+ Expense</a>
+      <a href="{{ url_for('add_bill', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">+ Bill</a>
+      <a href="{{ url_for('progress_monitor', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">+ Progress</a>
+      <a href="{{ url_for('photos_page', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">+ Photo</a>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div><strong>Project ID:</strong> {{ project['project_id'] }}</div>
+    <div><strong>Status:</strong> <span class="badge badge-{{ project['project_status']|lower|replace(' ', '-') }}">{{ project['project_status'] }}</span></div>
+    <div><strong>Category:</strong> {{ project['project_category'] }}</div>
+    <div><strong>State / District:</strong> {{ project['state'] }} / {{ project['district'] }}</div>
+    <div><strong>Constituency:</strong> {{ project['constituency'] }}</div>
+    <div><strong>MP Name:</strong> {{ project['mp_name'] }}</div>
+    <div><strong>Implementing Agency:</strong> {{ project['implementing_agency'] }}</div>
+    <div><strong>Officer in Charge:</strong> {{ project['officer_in_charge'] }}</div>
+    <div><strong>Sanctioned Amount:</strong> {{ project['sanctioned_amount'] | inr }}</div>
+    <div><strong>Total Expenditure:</strong> {{ total_expenditure | inr }}</div>
+    <div><strong>Start Date:</strong> {{ project['project_start_date'] }}</div>
+    <div><strong>Expected Completion:</strong> {{ project['expected_completion_date'] }}</div>
+  </div>
+  <div style="margin-top:12px;">
+    <strong>Description:</strong> {{ project['project_description'] }}
+    {% if project['remarks'] %}<br><strong>Remarks:</strong> {{ project['remarks'] }}{% endif %}
+  </div>
+  <div style="margin-top:14px;">
+    <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px;">
+      <span>Latest Physical Progress</span><span>{{ '%.1f'|format(latest_progress) }}%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" style="width:{{ latest_progress }}%;"></div></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3>Project Expense History ({{ expenses|length }})</h3>
+      <a href="{{ url_for('add_expense', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">Add Expense</a>
+    </div>
+    {% if expenses %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>ID</th><th>Date</th><th>Approved</th><th>Actual</th><th>Ref</th></tr></thead>
+        <tbody>
+          {% for e in expenses %}
+          <tr>
+            <td><strong>{{ e['expense_id'] }}</strong></td>
+            <td>{{ e['expense_date'] }}</td>
+            <td>{{ e['approved_amount'] | inr }}</td>
+            <td>{{ e['actual_expenditure'] | inr }}</td>
+            <td>{{ e['payment_reference_number'] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No expenses recorded for this project.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3>Project Alerts ({{ alerts|length }})</h3>
+      <a href="{{ url_for('alerts_list', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">All Alerts</a>
+    </div>
+    {% if alerts %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Code</th><th>Category</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for a in alerts %}
+          <tr>
+            <td><a href="{{ url_for('alert_details', alert_id=a['id']) }}"><strong>{{ a['alert_code'] }}</strong></a></td>
+            <td>{{ a['alert_category'] }}</td>
+            <td><span class="badge badge-{{ a['severity']|lower }}">{{ a['severity'] }}</span></td>
+            <td><span class="badge badge-{{ a['review_status']|lower|replace(' ', '-') }}">{{ a['review_status'] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No alerts for this project.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Bills &amp; Invoices ({{ bills|length }})</h3>
+    <a href="{{ url_for('add_bill', project_id=project['project_id']) }}" class="btn btn-sm btn-secondary">Add Bill</a>
+  </div>
+  {% if bills %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Bill ID</th><th>Invoice #</th><th>Vendor</th><th>Date</th><th>Amount</th><th>Pay Ref</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for b in bills %}
+        <tr>
+          <td><strong>{{ b['bill_id'] }}</strong></td>
+          <td>{{ b['invoice_number'] }}</td>
+          <td>{{ b['vendor_name'] }}</td>
+          <td>{{ b['invoice_date'] }}</td>
+          <td>{{ b['invoice_amount'] | inr }}</td>
+          <td>{{ b['payment_reference'] }}</td>
+          <td><a href="{{ url_for('bill_detail', bill_id=b['bill_id']) }}" class="btn btn-sm btn-outline">Inspect</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No bills uploaded for this project yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

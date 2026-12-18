@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Payment Monitoring Dashboard | MPLADS{% endblock %}
+{% block page_heading %}Payment Monitoring Dashboard{% endblock %}
+{% block page_subheading %}Claims, supporting evidence, verification status, and advisory risk indicators{% endblock %}
+
+{% block content %}
+<div class="page-actions" style="display:flex;gap:10px;justify-content:flex-end;margin-bottom:16px;">
+  <a href="{{ url_for('add_payment') }}" class="btn btn-primary">Add Payment</a>
+  <a href="{{ url_for('payments_list') }}" class="btn btn-secondary">Payment History</a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Payments Uploaded</div><div class="kpi-value">{{ kpis.total_payments }}</div></div>
+  <div class="kpi-card accent-info"><div class="kpi-label">Total Amount Claimed</div><div class="kpi-value" style="font-size:20px;">{{ kpis.total_amount_claimed | inr }}</div></div>
+  <div class="kpi-card accent-success"><div class="kpi-label">Amount With Payment Evidence</div><div class="kpi-value" style="font-size:20px;">{{ kpis.total_supported_amount | inr }}</div></div>
+  <div class="kpi-card accent-warning"><div class="kpi-label">Pending Verification</div><div class="kpi-value">{{ kpis.pending_verification }}</div></div>
+  <div class="kpi-card accent-success"><div class="kpi-label">Verified by Admin</div><div class="kpi-value">{{ kpis.verified_payments }}</div></div>
+  <div class="kpi-card accent-danger"><div class="kpi-label">Suspicious Indicators</div><div class="kpi-value">{{ kpis.suspicious_transactions }}</div></div>
+  <div class="kpi-card accent-danger"><div class="kpi-label">Duplicate Invoice Indicators</div><div class="kpi-value">{{ kpis.duplicate_invoices }}</div></div>
+</div>
+
+<div class="card" style="margin-top:18px;">
+  <div class="card-header"><h2>Project-wise Expenditure</h2></div>
+  {% if project_wise %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Project</th><th>Payments</th><th>Sanctioned</th><th>Claimed</th><th>Evidence-backed</th><th>Admin verified</th><th>Flags</th></tr></thead>
+      <tbody>
+      {% for p in project_wise %}
+        <tr>
+          <td><strong>{{ p.project_id }}</strong><br>{{ p.project_name }}</td>
+          <td>{{ p.payment_count }}</td><td>{{ p.sanctioned_amount | inr }}</td>
+          <td>{{ p.claimed_amount | inr }}</td><td>{{ p.supported_amount | inr }}</td>
+          <td>{{ p.verified_amount | inr }}</td><td>{{ p.flagged_count }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty-state">No projects are available for payment monitoring.</div>{% endif %}
+</div>
+
+<div class="card" style="margin-top:18px;">
+  <div class="card-header"><h2>Recent Payment Reviews</h2><a href="{{ url_for('payments_list') }}" class="btn btn-sm btn-secondary">View History</a></div>
+  {% if recent_payments %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Payment</th><th>Project</th><th>Contractor</th><th>Claimed</th><th>Risk</th><th>Status</th></tr></thead>
+    <tbody>{% for p in recent_payments %}
+      <tr>
+        <td><a href="{{ url_for('payment_detail', payment_code=p.payment_code) }}"><strong>{{ p.payment_code }}</strong></a></td>
+        <td>{{ p.project_id }}</td><td>{{ p.contractor_name }}</td><td>{{ p.invoice_amount | inr }}</td>
+        <td>{{ p.risk_score }}/100</td><td>{{ p.admin_review_status }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state">Payment records entered by officers will appear here. No sample transactions are preloaded.</div>{% endif %}
+</div>
+<p class="text-muted" style="margin-top:12px;">Risk indicators are advisory and do not determine fraud. Only an administrator can approve verification.</p>
+{% endblock %}

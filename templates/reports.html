@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Reports | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Reports &amp; Data Exports{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Select Report Category</h2>
+  </div>
+  <div class="form-grid" style="grid-template-columns:repeat(auto-fill, minmax(230px, 1fr));">
+    {% for key, info in report_defs.items() %}
+    <a href="{{ url_for('reports_page', report_type=key) }}" class="card" style="margin:0;padding:14px;border-top:3px solid {% if selected_type == key %}#0b2d5b{% else %}#cbd5e1{% endif %};background:{% if selected_type == key %}#ebf3fe{% else %}#ffffff{% endif %};text-decoration:none;">
+      <div style="font-weight:700;color:#0b2d5b;font-size:14px;margin-bottom:4px;">{{ info['title'] }}</div>
+      <div style="font-size:12px;color:#526277;">{{ info['description'] }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>{{ report_title }} ({{ rows|length }} records)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ url_for('download_report', report_type=selected_type, format='csv') }}" class="btn btn-sm btn-secondary">Download CSV</a>
+      <a href="{{ url_for('download_report', report_type=selected_type, format='pdf') }}" class="btn btn-sm btn-primary">Download PDF</a>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for col in columns %}
+          <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          {% for col in columns %}
+          <td>{{ row.get(col, '-') }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No records available for "{{ report_title }}" yet. You can still export an empty CSV or PDF report template.</div>
+  {% endif %}
+</div>
+{% endblock %}

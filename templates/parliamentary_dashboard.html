@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ house }} | MPLADS Monitoring{% endblock %}
+{% block page_heading %}{{ house }} Project Monitoring{% endblock %}
+{% block page_subheading %}Verified project records grouped by parliamentary representation{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Registered Projects</div><div class="kpi-value">{{ summary.registered_projects }}</div></div>
+  <div class="kpi-card accent-info"><div class="kpi-label">Sanctioned Amount</div><div class="kpi-value" style="font-size:20px;">{{ summary.sanctioned | inr }}</div></div>
+  <div class="kpi-card accent-warning"><div class="kpi-label">Expenditure</div><div class="kpi-value" style="font-size:20px;">{{ summary.expenditure | inr }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Remaining Balance</div><div class="kpi-value" style="font-size:20px;">{{ summary.remaining | inr }}</div></div>
+  <div class="kpi-card accent-success"><div class="kpi-label">Completed</div><div class="kpi-value">{{ summary.completed }}</div></div>
+  <div class="kpi-card accent-info"><div class="kpi-label">Ongoing</div><div class="kpi-value">{{ summary.ongoing }}</div></div>
+  <div class="kpi-card accent-danger"><div class="kpi-label">Delayed / Investigation</div><div class="kpi-value">{{ summary.delayed }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>{{ house }} Member and Project Filter</h2></div>
+  <form method="GET" class="filter-bar">
+    <div class="form-group"><label for="member">Member Name</label><input id="member" name="member" class="form-control" value="{{ filters.member }}"></div>
+    <div class="form-group"><label for="state">State</label><select id="state" name="state" class="form-control"><option value="">All States</option>{% for state in states %}<option value="{{ state }}" {% if filters.state == state %}selected{% endif %}>{{ state }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="constituency">Constituency / Representation</label><select id="constituency" name="constituency" class="form-control"><option value="">All</option>{% for constituency in constituencies %}<option value="{{ constituency }}" {% if filters.constituency == constituency %}selected{% endif %}>{{ constituency }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="status">Project Status</label><select id="status" name="status" class="form-control"><option value="">All Statuses</option>{% for status in statuses %}<option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="agency">Implementing Agency</label><select id="agency" name="agency" class="form-control"><option value="">All Agencies</option>{% for agency in agencies %}<option value="{{ agency }}" {% if filters.agency == agency %}selected{% endif %}>{{ agency }}</option>{% endfor %}</select></div>
+    <div style="display:flex;gap:8px;align-items:end;"><button class="btn btn-primary" type="submit">Apply</button><a class="btn btn-outline" href="{{ request.path }}">Reset</a></div>
+  </form>
+
+  {% if projects %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Member / MP</th><th>State</th><th>Representation</th><th>Project</th><th>Sanctioned</th><th>Expenditure</th><th>Remaining</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for project in projects %}
+      <tr>
+        <td><strong>{{ project.mp_name }}</strong></td><td>{{ project.state }}</td><td>{{ project.constituency }}</td>
+        <td><a href="{{ url_for('view_project', project_id=project.project_id) }}"><strong>{{ project.project_id }}</strong></a><br><small>{{ project.project_name }}</small></td>
+        <td>{{ project.sanctioned_amount | inr }}</td><td>{{ expenditure_by_project.get(project.project_id, 0) | inr }}</td>
+        <td>{{ (project.sanctioned_amount - expenditure_by_project.get(project.project_id, 0)) | inr }}</td>
+        <td><span class="badge badge-{{ project.project_status|lower|replace(' ', '-') }}">{{ project.project_status }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No {{ house }} project records match the selected filters. Missing parliamentary house or member data should be entered in the project form.</div>
+  {% endif %}
+</div>
+{% endblock %}

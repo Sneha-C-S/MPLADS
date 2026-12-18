@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}User Management | MPLADS Monitoring{% endblock %}
+{% block page_heading %}User &amp; Role Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2>Create User Account</h2></div>
+  <form method="POST" action="{{ url_for('create_officer_by_admin') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group"><label for="full_name">Full Name *</label><input type="text" id="full_name" name="full_name" class="form-control" required /></div>
+      <div class="form-group"><label for="officer_id">Username / Officer ID *</label><input type="text" id="officer_id" name="officer_id" class="form-control" required placeholder="e.g., OFF-202" /></div>
+      <div class="form-group"><label for="designation">Designation *</label><input type="text" id="designation" name="designation" class="form-control" required /></div>
+      <div class="form-group"><label for="department">Department *</label><input type="text" id="department" name="department" class="form-control" required /></div>
+      <div class="form-group"><label for="email">Email Address *</label><input type="email" id="email" name="email" class="form-control" required /></div>
+      <div class="form-group"><label for="mobile_number">Mobile Number *</label><input type="text" id="mobile_number" name="mobile_number" class="form-control" required /></div>
+      <div class="form-group">
+        <label for="role">Role *</label>
+        <select id="role" name="role" class="form-control">
+          <option value="ADMINISTRATOR">ADMINISTRATOR</option>
+          <option value="GOVERNMENT OFFICER">GOVERNMENT OFFICER</option>
+          <option value="AUDITOR">AUDITOR</option>
+        </select>
+      </div>
+      <div class="form-group"><label for="password">Password *</label><input type="password" id="password" name="password" class="form-control" required /></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Add User</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Registered Users ({{ users|length }})</h2></div>
+  <form method="GET" action="{{ url_for('officer_management') }}" class="filter-bar">
+    <div class="form-group"><label for="q">Search</label><input id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="Username, name, email or ID"></div>
+    <div class="form-group"><label for="role_filter">Role</label><select id="role_filter" name="role" class="form-control"><option value="">All Roles</option>{% for role in ['ADMINISTRATOR','GOVERNMENT OFFICER','AUDITOR'] %}<option value="{{ role }}" {% if filters.role == role %}selected{% endif %}>{{ role }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="status_filter">Status</label><select id="status_filter" name="status" class="form-control"><option value="">All Statuses</option><option value="Active" {% if filters.status == 'Active' %}selected{% endif %}>Active</option><option value="Inactive" {% if filters.status == 'Inactive' %}selected{% endif %}>Inactive</option></select></div>
+    <div style="display:flex;gap:8px;align-items:end;"><button class="btn btn-primary" type="submit">Search</button><a class="btn btn-outline" href="{{ url_for('officer_management') }}">Reset</a></div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>User ID</th><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th>Created</th><th>Last Login</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr>
+          <td>#{{ u['id'] }}</td>
+          <td><strong>{{ u['username'] or u['officer_id'] }}</strong></td>
+          <td>{{ u['full_name'] }}<br><small>{{ u['email'] }}</small></td>
+          <td>
+            <form method="POST" action="{{ url_for('change_officer_role', user_id=u['id']) }}" style="display:flex;gap:4px;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <select name="role" class="form-control" style="padding:4px 6px;font-size:12px;">
+                {% for role in ['ADMINISTRATOR','GOVERNMENT OFFICER','AUDITOR'] %}
+                <option value="{{ role }}" {% if u['role'] == role %}selected{% endif %}>{{ role }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm btn-secondary" data-confirm="Change this user's role?">Save</button>
+            </form>
+          </td>
+          <td>{% if u['is_active'] %}<span class="badge badge-completed">Active</span>{% else %}<span class="badge badge-delayed">Inactive</span>{% endif %}</td>
+          <td>{{ u['created_at'] }}</td>
+          <td>{{ u['last_login_at'] or 'Never' }}</td>
+          <td>
+            <details>
+              <summary class="btn btn-sm btn-outline">Edit / Reset</summary>
+              <div style="min-width:260px;padding:10px;background:#f8fafc;border:1px solid #d8e2ef;margin-top:6px;">
+                <form method="POST" action="{{ url_for('edit_officer_account', user_id=u['id']) }}" style="display:grid;gap:6px;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input name="full_name" class="form-control" value="{{ u['full_name'] }}" required>
+                  <input name="username" class="form-control" value="{{ u['username'] or u['officer_id'] }}" required>
+                  <input name="designation" class="form-control" value="{{ u['designation'] }}" placeholder="Designation">
+                  <input name="department" class="form-control" value="{{ u['department'] }}" placeholder="Department">
+                  <input name="email" type="email" class="form-control" value="{{ u['email'] }}" required>
+                  <input name="mobile_number" class="form-control" value="{{ u['mobile_number'] }}" required>
+                  <button type="submit" class="btn btn-sm btn-primary">Save Details</button>
+                </form>
+                <form method="POST" action="{{ url_for('reset_officer_password', user_id=u['id']) }}" style="display:grid;gap:6px;margin-top:8px;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input name="password" type="password" class="form-control" placeholder="New password" required>
+                  <input name="confirm_password" type="password" class="form-control" placeholder="Confirm password" required>
+                  <button type="submit" class="btn btn-sm btn-secondary" data-confirm="Reset this user's password?">Reset Password</button>
+                </form>
+              </div>
+            </details>
+            <form method="POST" action="{{ url_for('toggle_officer_active', user_id=u['id']) }}" style="margin-top:6px;" data-confirm="{% if u['is_active'] %}Deactivate{% else %}Activate{% endif %} this account?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-sm btn-outline">{% if u['is_active'] %}Deactivate{% else %}Activate{% endif %}</button>
+            </form>
+            <form method="POST" action="{{ url_for('delete_officer_account', user_id=u['id']) }}" style="margin-top:6px;" data-confirm="Delete this account safely? This action is logged.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Recent System Audit Logs</h2></div>
+  {% if audit_logs %}
+  <div class="table-responsive"><table class="data-table"><thead><tr><th>Timestamp (UTC)</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>{% for log in audit_logs %}<tr><td>{{ log['created_at'] }}</td><td>{{ log['user_identifier'] or '-' }}</td><td><strong>{{ log['action'] }}</strong></td><td>{{ log['entity_type'] }} ({{ log['entity_id'] or '-' }})</td><td>{{ log['details'] }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="empty-state">No audit logs yet.</div>{% endif %}
+</div>
+{% endblock %}

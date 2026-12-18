@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Projects | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}MPLADS Projects Registry{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Filter &amp; Search Projects</h2>
+    <a href="{{ url_for('add_project') }}" class="btn btn-sm btn-primary">+ Add Project</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('projects_list') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="q">Search</label>
+      <input type="text" id="q" name="q" class="form-control" placeholder="ID, name, MP, agency, district..." value="{{ filters['q'] }}" />
+    </div>
+    <div class="form-group">
+      <label for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+        <option value="{{ s }}" {% if filters['status'] == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="category">Category</label>
+      <select id="category" name="category" class="form-control">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if filters['category'] == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="state">State</label>
+      <select id="state" name="state" class="form-control">
+        <option value="">All States</option>
+        {% for st in states %}
+        <option value="{{ st }}" {% if filters['state'] == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Apply Filters</button>
+      <a href="{{ url_for('projects_list') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  {% if projects %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Project ID</th>
+          <th>Project Name</th>
+          <th>Location / MP</th>
+          <th>Category</th>
+          <th>Sanctioned / Spent</th>
+          <th>Progress</th>
+          <th>Status</th>
+          <th>Alerts</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in projects %}
+        <tr class="{% if p['is_overdue'] %}row-highlight{% endif %}">
+          <td><a href="{{ url_for('view_project', project_id=p['project_id']) }}"><strong>{{ p['project_id'] }}</strong></a></td>
+          <td>
+            <strong>{{ p['project_name'] }}</strong><br>
+            <small style="color:#64748b;">Agency: {{ p['implementing_agency'] }}</small>
+          </td>
+          <td>{{ p['district'] }}, {{ p['state'] }}<br><small>{{ p['constituency'] }} ({{ p['mp_name'] }})</small></td>
+          <td>{{ p['project_category'] }}</td>
+          <td>
+            <strong>{{ p['sanctioned_amount'] | inr }}</strong><br>
+            <small>Spent: {{ p['total_expenditure'] | inr }}</small>
+          </td>
+          <td style="min-width:110px;">
+            <div style="font-size:12px;font-weight:700;margin-bottom:3px;">{{ '%.1f'|format(p['latest_progress']) }}%</div>
+            <div class="progress-track"><div class="progress-fill" style="width:{{ p['latest_progress'] }}%;"></div></div>
+          </td>
+          <td>
+            <span class="badge badge-{{ p['project_status']|lower|replace(' ', '-') }}">{{ p['project_status'] }}</span>
+            {% if p['is_overdue'] %}
+            <div style="margin-top:4px;"><span class="badge badge-delayed">Overdue</span></div>
+            {% endif %}
+          </td>
+          <td>
+            {% if p['active_alerts'] > 0 %}
+            <a href="{{ url_for('alerts_list', project_id=p['project_id']) }}" class="badge badge-high">{{ p['active_alerts'] }} Active</a>
+            {% else %}
+            <span class="badge badge-low">0</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="{{ url_for('view_project', project_id=p['project_id']) }}" class="btn btn-sm btn-secondary">View</a>
+              <a href="{{ url_for('edit_project', project_id=p['project_id']) }}" class="btn btn-sm btn-outline">Edit</a>
+              <form method="POST" action="{{ url_for('delete_project', project_id=p['project_id']) }}" data-confirm="Delete project {{ p['project_id'] }} and all linked expenses, bills, progress, photos, and alerts?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No projects found. <a href="{{ url_for('add_project') }}">Add a new MPLADS project</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

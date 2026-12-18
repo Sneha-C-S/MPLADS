@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Payment Admin Review | MPLADS{% endblock %}
+{% block page_heading %}Payment Admin Review{% endblock %}
+{% block page_subheading %}Administrator review queue — AI flags are advisory, not a finding of fraud{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2>Review Queue</h2><a href="{{ url_for('payment_dashboard') }}" class="btn btn-sm btn-secondary">Payment Dashboard</a></div>
+  <form method="GET" class="filter-bar"><div class="form-group"><label for="admin_review_status">Review status</label><select id="admin_review_status" name="admin_review_status" class="form-control"><option value="">All statuses</option>{% for status in ['Pending Review', 'Approved', 'Rejected', 'Additional Documents Requested', 'Under Investigation'] %}<option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></div><div class="form-actions"><button type="submit" class="btn btn-primary">Filter</button></div></form>
+  {% if payments %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Payment</th><th>Project / Contractor</th><th>Claimed</th><th>Evidence</th><th>Risk / indicators</th><th>Review status</th><th>Action</th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr>
+        <td><strong>{{ p.payment_code }}</strong><br><span class="text-muted">{{ p.bill_number }}</span></td>
+        <td>{{ p.project_id }} — {{ p.project_name }}<br>{{ p.contractor_name }}</td>
+        <td>{{ p.invoice_amount | inr }}</td><td>{% if p.has_payment_evidence %}Bank proof recorded{% else %}Missing{% endif %}</td>
+        <td>{{ p.risk_score }}/100<br>{% if p.is_duplicate_invoice %}Duplicate invoice indicator{% elif p.is_suspicious %}Review flagged{% else %}No current high-risk flag{% endif %}</td>
+        <td>{{ p.admin_review_status }}</td>
+        <td><a class="btn btn-sm btn-primary" href="{{ url_for('payment_detail', payment_code=p.payment_code) }}">Review documents</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state">No payment records are awaiting or have completed review.</div>{% endif %}
+</div>
+{% endblock %}

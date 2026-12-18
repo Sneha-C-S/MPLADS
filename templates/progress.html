@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Project Progress | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Project Progress &amp; Delay Monitoring{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Update Project Physical Progress</h2>
+  </div>
+  {% if not projects %}
+  <div class="empty-state">No projects available. <a href="{{ url_for('add_project') }}">Add a project</a> first.</div>
+  {% else %}
+  <form method="POST" action="{{ url_for('progress_monitor') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="project_id">Project *</label>
+        <select id="project_id" name="project_id" class="form-control" required>
+          {% for p in projects %}
+          <option value="{{ p['project_id'] }}" {% if selected_project and selected_project['project_id'] == p['project_id'] %}selected{% endif %}>
+            {{ p['project_id'] }} - {{ p['project_name'] }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="update_date">Update Date *</label>
+        <input type="date" id="update_date" name="update_date" class="form-control" required value="{{ today_str }}" />
+      </div>
+      <div class="form-group">
+        <label for="progress_percentage">Progress Percentage (0 - 100) *</label>
+        <input type="number" step="0.1" min="0" max="100" id="progress_percentage" name="progress_percentage" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <label for="current_stage">Current Stage *</label>
+        <input type="text" id="current_stage" name="current_stage" class="form-control" required placeholder="e.g., Foundation, Roofing, Commissioning" />
+      </div>
+      <div class="form-group">
+        <label for="expected_completion_date">Expected Completion Date *</label>
+        <input type="date" id="expected_completion_date" name="expected_completion_date" class="form-control" required value="{{ selected_project['expected_completion_date'] if selected_project else today_str }}" />
+      </div>
+      <div class="form-group">
+        <label for="updated_by">Updated By *</label>
+        <input type="text" id="updated_by" name="updated_by" class="form-control" required value="{{ default_updated_by }}" />
+      </div>
+      <div class="form-group full-width">
+        <label for="work_description">Work Description *</label>
+        <textarea id="work_description" name="work_description" rows="2" class="form-control" required></textarea>
+      </div>
+      <div class="form-group full-width">
+        <label for="remarks">Remarks</label>
+        <textarea id="remarks" name="remarks" rows="2" class="form-control"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Progress &amp; Check Anomalies</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Project Progress Overview</h2>
+  </div>
+  {% if project_summaries %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Project ID</th>
+          <th>Project Name</th>
+          <th>Current Stage</th>
+          <th>Progress</th>
+          <th>Expected Completion</th>
+          <th>Schedule</th>
+          <th>Timeline</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in project_summaries %}
+        {% set p = item['project'] %}
+        <tr class="{% if item['is_overdue'] %}row-highlight{% endif %}">
+          <td><strong>{{ p['project_id'] }}</strong></td>
+          <td>{{ p['project_name'] }}</td>
+          <td>{{ item['current_stage'] }}<br><small>Last update: {{ item['last_update'] }}</small></td>
+          <td style="min-width:160px;">
+            <div style="font-weight:700;font-size:12px;margin-bottom:4px;">{{ '%.1f'|format(item['latest_progress']) }}%</div>
+            <div class="progress-track"><div class="progress-fill" style="width:{{ item['latest_progress'] }}%;"></div></div>
+          </td>
+          <td>{{ p['expected_completion_date'] }}</td>
+          <td>
+            {% if item['is_overdue'] %}
+            <span class="badge badge-delayed">Overdue</span>
+            {% else %}
+            <span class="badge badge-{{ p['project_status']|lower|replace(' ', '-') }}">{{ p['project_status'] }}</span>
+            {% endif %}
+          </td>
+          <td><a href="{{ url_for('progress_monitor', project_id=p['project_id']) }}" class="btn btn-sm btn-secondary">View Timeline</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No projects to monitor yet.</div>
+  {% endif %}
+</div>
+
+{% if selected_project %}
+<div class="card">
+  <div class="card-header">
+    <h2>Progress Timeline: {{ selected_project['project_id'] }} - {{ selected_project['project_name'] }}</h2>
+  </div>
+  {% if timeline %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Update Date</th><th>Progress</th><th>Stage</th><th>Work Description</th><th>Updated By</th><th>Remarks</th></tr></thead>
+      <tbody>
+        {% for t in timeline %}
+        <tr>
+          <td><strong>{{ t['update_date'] }}</strong></td>
+          <td><span class="badge badge-ongoing">{{ '%.1f'|format(t['progress_percentage']) }}%</span></td>
+          <td>{{ t['current_stage'] }}</td>
+          <td>{{ t['work_description'] }}</td>
+          <td>{{ t['updated_by'] }}</td>
+          <td>{{ t['remarks'] or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No progress updates recorded yet for {{ selected_project['project_id'] }}.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

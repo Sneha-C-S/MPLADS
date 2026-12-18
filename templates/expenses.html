@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Expenditure Ledger | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Project Expenditure Ledger{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Expenditure History</h2>
+    <a href="{{ url_for('add_expense') }}" class="btn btn-sm btn-primary">+ Add Expenditure</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('expenses_list') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="project_id">Filter by Project</label>
+      <select id="project_id" name="project_id" class="form-control">
+        <option value="">All Accessible Projects</option>
+        {% for p in projects %}
+        <option value="{{ p['project_id'] }}" {% if filters['project_id'] == p['project_id'] %}selected{% endif %}>
+          {{ p['project_id'] }} - {{ p['project_name'] }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="q">Search</label>
+      <input type="text" id="q" name="q" class="form-control" placeholder="Expense ID, payment ref, description..." value="{{ filters['q'] }}" />
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('expenses_list') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  {% if expenses %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Expense ID</th>
+          <th>Project</th>
+          <th>Date</th>
+          <th>Category</th>
+          <th>Approved</th>
+          <th>Actual</th>
+          <th>Payment</th>
+          <th>Pay Ref</th>
+          <th>Entered By</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in expenses %}
+        <tr class="{% if e['actual_expenditure'] > e['approved_amount'] %}row-highlight{% endif %}">
+          <td><strong>{{ e['expense_id'] }}</strong></td>
+          <td><a href="{{ url_for('view_project', project_id=e['project_id']) }}">{{ e['project_id'] }}</a><br><small>{{ e['project_name'] }}</small></td>
+          <td>{{ e['expense_date'] }}</td>
+          <td>{{ e['expense_category'] }}</td>
+          <td>{{ e['approved_amount'] | inr }}</td>
+          <td>
+            <strong>{{ e['actual_expenditure'] | inr }}</strong>
+            {% if e['actual_expenditure'] > e['approved_amount'] %}
+            <br><span class="badge badge-high">Over Approved</span>
+            {% endif %}
+          </td>
+          <td>{{ e['payment_amount'] | inr }}</td>
+          <td>{{ e['payment_reference_number'] }}</td>
+          <td>{{ e['entered_by'] }}</td>
+          <td>
+            <form method="POST" action="{{ url_for('delete_expense', expense_row_id=e['id']) }}" data-confirm="Delete expense {{ e['expense_id'] }}?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No expenditure records found. <a href="{{ url_for('add_expense') }}">Record an expense</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

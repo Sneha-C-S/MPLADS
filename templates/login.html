@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Login | AI-Powered MPLADS Monitoring System{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-header">
+    <div class="brand-icon" style="margin:0 auto 10px;background:#0b2d5b;color:#fff;width:46px;height:46px;">MP</div>
+    <h1>MPLADS Monitoring Portal</h1>
+    <p>Administrator, Government Officer &amp; Auditor Sign-In</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack">
+      {% for category, message in messages %}
+      <div class="alert-banner {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  {% if not admin_exists %}
+  <div class="alert-banner info" style="margin-bottom:14px;">
+    <div>
+      <strong>Initial Admin Setup Required:</strong> No Administrator exists yet.
+      <a href="{{ url_for('setup_admin') }}" style="font-weight:700;text-decoration:underline;">Complete First-Time Admin Setup</a>
+      or run <code>python app.py init-admin</code> in the terminal.
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-group" style="margin-bottom:14px;">
+      <label for="identifier">Username or Email Address</label>
+      <input type="text" id="identifier" name="identifier" class="form-control" required autofocus placeholder="e.g., OFF-101 or officer@gov.in" />
+    </div>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label for="password">Password</label>
+      <div style="display:flex;gap:6px;">
+        <input type="password" id="password" name="password" class="form-control" required placeholder="Enter your password" />
+        <button type="button" id="togglePassword" class="btn btn-outline" aria-label="Show password">Show</button>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+  </form>
+
+  <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:13px;">
+    <a href="{{ url_for('register') }}">New Officer Registration</a>
+    <a href="{{ url_for('forgot_password') }}">Forgot / Reset Password</a>
+  </div>
+</div>
+{% endblock %}

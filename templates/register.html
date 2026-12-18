@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Officer Registration | AI-Powered MPLADS Monitoring System{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card wide">
+  <div class="auth-header">
+    <h1>Officer Registration</h1>
+    <p>Register an authorised MPLADS monitoring officer account</p>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack">
+      {% for category, message in messages %}
+      <div class="alert-banner {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="full_name">Full Name *</label>
+        <input type="text" id="full_name" name="full_name" class="form-control" required value="{{ form.get('full_name', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="officer_id">Officer ID *</label>
+        <input type="text" id="officer_id" name="officer_id" class="form-control" required placeholder="e.g., OFF-101" value="{{ form.get('officer_id', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="designation">Designation *</label>
+        <input type="text" id="designation" name="designation" class="form-control" required placeholder="e.g., Assistant Engineer" value="{{ form.get('designation', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="department">Department *</label>
+        <input type="text" id="department" name="department" class="form-control" required placeholder="e.g., District Planning Office" value="{{ form.get('department', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address *</label>
+        <input type="email" id="email" name="email" class="form-control" required value="{{ form.get('email', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="mobile_number">Mobile Number *</label>
+        <input type="text" id="mobile_number" name="mobile_number" class="form-control" required placeholder="+919876543210" value="{{ form.get('mobile_number', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password * (min 8 chars, letter + number)</label>
+        <input type="password" id="password" name="password" class="form-control" required />
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password *</label>
+        <input type="password" id="confirm_password" name="confirm_password" class="form-control" required />
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Register Officer Account</button>
+      <a href="{{ url_for('login') }}" class="btn btn-outline">Back to Login</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

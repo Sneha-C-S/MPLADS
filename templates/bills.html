@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Bills and Invoices | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Bills &amp; Invoices Verification{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Uploaded Bills &amp; Invoices</h2>
+    <a href="{{ url_for('add_bill') }}" class="btn btn-sm btn-primary">+ Add Bill / Invoice</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('bills_list') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="project_id">Project</label>
+      <select id="project_id" name="project_id" class="form-control">
+        <option value="">All Accessible Projects</option>
+        {% for p in projects %}
+        <option value="{{ p['project_id'] }}" {% if filters['project_id'] == p['project_id'] %}selected{% endif %}>
+          {{ p['project_id'] }} - {{ p['project_name'] }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="q">Search</label>
+      <input type="text" id="q" name="q" class="form-control" placeholder="Bill ID, invoice #, vendor, pay ref..." value="{{ filters['q'] }}" />
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('bills_list') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  {% if bills %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Bill ID</th>
+          <th>Project</th>
+          <th>Invoice #</th>
+          <th>Vendor</th>
+          <th>Date</th>
+          <th>Amount</th>
+          <th>Payment Ref</th>
+          <th>Duplicate Check</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bills %}
+        <tr class="{% if b['has_related'] %}row-highlight{% endif %}">
+          <td><a href="{{ url_for('bill_detail', bill_id=b['bill_id']) }}"><strong>{{ b['bill_id'] }}</strong></a></td>
+          <td>{{ b['project_id'] }}<br><small>{{ b['project_name'] }}</small></td>
+          <td>{{ b['invoice_number'] }}</td>
+          <td>{{ b['vendor_name'] }}</td>
+          <td>{{ b['invoice_date'] }}</td>
+          <td>{{ b['invoice_amount'] | inr }}</td>
+          <td>{{ b['payment_reference'] }}</td>
+          <td>
+            {% if b['has_related'] %}
+            <span class="badge badge-high">{{ b['related_count'] }} Related Match(es)</span>
+            {% if b['dup_alert'] %}
+            <div style="margin-top:4px;">
+              <a href="{{ url_for('alert_details', alert_id=b['dup_alert']['id']) }}" class="badge badge-medium">{{ b['dup_alert']['alert_code'] }} ({{ b['dup_alert']['review_status'] }})</a>
+            </div>
+            {% endif %}
+            {% else %}
+            <span class="badge badge-low">No Match</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="{{ url_for('bill_detail', bill_id=b['bill_id']) }}" class="btn btn-sm btn-secondary">Inspect</a>
+              {% if b['document_path'] %}
+              <a href="{{ url_for('serve_bill_upload', filename=b['document_path']) }}" target="_blank" class="btn btn-sm btn-outline">Document</a>
+              {% endif %}
+              <form method="POST" action="{{ url_for('delete_bill', bill_row_id=b['id']) }}" data-confirm="Delete bill {{ b['bill_id'] }}?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No bills recorded yet. <a href="{{ url_for('add_bill') }}">Add a bill or invoice</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

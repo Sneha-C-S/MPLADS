@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Notification Settings | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Email &amp; SMS Notification Settings{% endblock %}
+
+{% block content %}
+<div class="alert-banner {% if cfg['smtp_configured'] or cfg['twilio_configured'] %}success{% else %}warning{% endif %}" style="margin-bottom:18px;">
+  <div>
+    {% if cfg['smtp_configured'] or cfg['twilio_configured'] %}
+    <strong>PROVIDER CONFIGURATION DETECTED:</strong> Enabled channels will attempt live delivery. Delivery status reflects the provider response.
+    {% else %}
+    <strong>CONFIGURATION REQUIRED:</strong> SMTP and/or Twilio credentials are missing. No email or SMS will be reported as delivered.
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Channel Controls</h2>
+    </div>
+    <form method="POST" action="{{ url_for('notification_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+          <input type="checkbox" name="email_enabled" {% if cfg['email_enabled'] %}checked{% endif %} {% if not is_admin_user %}disabled{% endif %} />
+          <span><strong>Enable Email Notifications (SMTP)</strong></span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+          <input type="checkbox" name="sms_enabled" {% if cfg['sms_enabled'] %}checked{% endif %} {% if not is_admin_user %}disabled{% endif %} />
+          <span><strong>Enable SMS Notifications (Twilio API)</strong></span>
+        </label>
+        <div class="form-group">
+          <label>Alert categories requiring SMS</label>
+          {% for category in ['Payment Irregularity','Duplicate Bill','Project Delay','Expense Anomaly','Photo Verification','Unusual Progress'] %}
+          <label style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+            <input type="checkbox" name="sms_categories" value="{{ category }}" {% if category in cfg['sms_categories'] %}checked{% endif %} />
+            {{ category }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% if is_admin_user %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Notification Settings</button>
+        <a href="{{ url_for('notification_history') }}" class="btn btn-secondary">View Notification History</a>
+      </div>
+      {% else %}
+      <p style="font-size:12.5px;color:#64748b;margin-top:14px;">Only Administrators can change notification settings.</p>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Environment Credential Readiness (.env)</h2>
+    </div>
+    <p style="font-size:12.5px;color:#475569;margin-top:0;">
+      Credentials are read strictly from environment variables (<code>.env</code>) and are never stored in source code or displayed in full.
+    </p>
+    <table class="data-table">
+      <tbody>
+        <tr>
+          <td><strong>SMTP Email (Host / Port)</strong></td>
+          <td>{{ cfg['smtp_host'] }} : {{ cfg['smtp_port'] }}</td>
+          <td>
+            {% if cfg['smtp_configured'] %}
+            <span class="badge badge-completed">Configured</span>
+            {% else %}
+            <span class="badge badge-pending">Not Configured</span>
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <td><strong>SMTP From Address</strong></td>
+          <td>{{ cfg['smtp_from'] }}</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td><strong>Twilio SMS (From Number)</strong></td>
+          <td>{{ cfg['twilio_from'] }}</td>
+          <td>
+            {% if cfg['twilio_configured'] %}
+            <span class="badge badge-completed">Configured</span>
+            {% else %}
+            <span class="badge badge-pending">Not Configured</span>
+            {% endif %}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="alert-banner info" style="margin-top:14px;">
+      <div>
+        <strong>India SMS DLT Compliance Note:</strong> Live SMS delivery in India typically requires provider-specific approved Sender IDs and TRAI DLT template registration in addition to Twilio / SMS gateway credentials.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:18px;">
+  <div class="card-header"><h2>Approved Test Delivery</h2></div>
+  <form method="POST" action="{{ url_for('notification_test_delivery') }}" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-group">
+      <label for="test_email">Test email recipient</label>
+      <input id="test_email" name="test_email" type="email" class="form-control" value="{{ current_user['email'] }}" />
+    </div>
+    <div class="form-group">
+      <label for="test_mobile">Test mobile recipient</label>
+      <input id="test_mobile" name="test_mobile" type="tel" class="form-control" placeholder="+91XXXXXXXXXX" />
+    </div>
+    <div class="form-actions full-width">
+      <button type="submit" name="channel" value="Email" class="btn btn-primary">Send Test Email</button>
+      <button type="submit" name="channel" value="SMS" class="btn btn-secondary">Send Test SMS</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

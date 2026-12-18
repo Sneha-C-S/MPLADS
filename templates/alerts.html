@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Alerts &amp; Review | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Anomaly Alerts &amp; Verification Queue{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Filter Alerts</h2>
+    <a href="{{ url_for('notification_history') }}" class="btn btn-sm btn-secondary">Notification History</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('alerts_list') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="alert_category">Alert Type</label>
+      <select id="alert_category" name="alert_category" class="form-control">
+        <option value="">All Types</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {% if filters['alert_category'] == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="project_id">Project ID</label>
+      <select id="project_id" name="project_id" class="form-control">
+        <option value="">All Projects</option>
+        {% for p in projects %}
+        <option value="{{ p['project_id'] }}" {% if filters['project_id'] == p['project_id'] %}selected{% endif %}>{{ p['project_id'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="severity">Severity</label>
+      <select id="severity" name="severity" class="form-control">
+        <option value="">All Severities</option>
+        {% for s in severities %}
+        <option value="{{ s }}" {% if filters['severity'] == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="date">Date Detected</label>
+      <input type="date" id="date" name="date" class="form-control" value="{{ filters['date'] }}" />
+    </div>
+    <div class="form-group">
+      <label for="review_status">Status</label>
+      <select id="review_status" name="review_status" class="form-control">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if filters['review_status'] == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('alerts_list') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  {% if alerts %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Alert Code</th>
+          <th>Category</th>
+          <th>Project ID</th>
+          <th>Description</th>
+          <th>Amount Involved</th>
+          <th>Severity</th>
+          <th>Date Detected</th>
+          <th>Review Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td><strong>{{ a['alert_code'] }}</strong></td>
+          <td>{{ a['alert_category'] }}</td>
+          <td><a href="{{ url_for('view_project', project_id=a['project_id']) }}">{{ a['project_id'] }}</a></td>
+          <td style="max-width:340px;">{{ a['description'] }}</td>
+          <td>{% if a['amount_involved'] is not none %}{{ a['amount_involved'] | inr }}{% else %}-{% endif %}</td>
+          <td><span class="badge badge-{{ a['severity']|lower }}">{{ a['severity'] }}</span></td>
+          <td>{{ a['date_detected'] }}</td>
+          <td><span class="badge badge-{{ a['review_status']|lower|replace(' ', '-') }}">{{ a['review_status'] }}</span></td>
+          <td><a href="{{ url_for('alert_details', alert_id=a['id']) }}" class="btn btn-sm btn-primary">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No alerts match the current filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

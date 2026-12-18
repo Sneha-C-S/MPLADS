@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ bill['bill_id'] }} | MPLADS Monitoring{% endblock %}
+{% block page_heading %}Bill Inspection: {{ bill['bill_id'] }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Bill Record Details</h2>
+    <a href="{{ url_for('bills_list') }}" class="btn btn-sm btn-secondary">Back to Bills</a>
+  </div>
+  <div class="form-grid">
+    <div><strong>Bill ID:</strong> {{ bill['bill_id'] }}</div>
+    <div><strong>Project:</strong> <a href="{{ url_for('view_project', project_id=bill['project_id']) }}">{{ bill['project_id'] }} - {{ project['project_name'] }}</a></div>
+    <div><strong>Invoice Number:</strong> {{ bill['invoice_number'] }}</div>
+    <div><strong>Vendor Name:</strong> {{ bill['vendor_name'] }}</div>
+    <div><strong>Invoice Date:</strong> {{ bill['invoice_date'] }}</div>
+    <div><strong>Invoice Amount:</strong> {{ bill['invoice_amount'] | inr }}</div>
+    <div><strong>Payment Reference:</strong> {{ bill['payment_reference'] }}</div>
+    <div>
+      <strong>Uploaded Document:</strong>
+      {% if bill['document_path'] %}
+      <a href="{{ url_for('serve_bill_upload', filename=bill['document_path']) }}" target="_blank" class="btn btn-sm btn-outline">{{ bill['document_filename'] }}</a>
+      {% else %}
+      None uploaded
+      {% endif %}
+    </div>
+  </div>
+  <div style="margin-top:12px;">
+    <strong>Description:</strong> {{ bill['description'] }}
+  </div>
+</div>
+
+{% if related_bills %}
+<div class="card" style="border-left:4px solid #b91c1c;">
+  <div class="card-header">
+    <h2>Potentially Duplicate / Similar Bill Records ({{ related_bills|length }})</h2>
+  </div>
+  <div class="alert-banner warning" style="margin-bottom:14px;">
+    These records share matching invoice numbers, vendors, payment references, document hashes, or similar amounts. Automated checks do not declare fraud; please inspect and record your officer review.
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Bill ID</th>
+          <th>Project ID</th>
+          <th>Invoice #</th>
+          <th>Vendor</th>
+          <th>Date</th>
+          <th>Amount</th>
+          <th>Payment Ref</th>
+          <th>Match Reasons</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rb in related_bills %}
+        <tr class="row-highlight">
+          <td><a href="{{ url_for('bill_detail', bill_id=rb['bill_id']) }}"><strong>{{ rb['bill_id'] }}</strong></a></td>
+          <td>{{ rb['project_id'] }}</td>
+          <td>{{ rb['invoice_number'] }}</td>
+          <td>{{ rb['vendor_name'] }}</td>
+          <td>{{ rb['invoice_date'] }}</td>
+          <td>{{ rb['invoice_amount'] | inr }}</td>
+          <td>{{ rb['payment_reference'] }}</td>
+          <td>
+            {% for reason in rb['match_reasons'] %}
+            <span class="badge badge-high" style="margin:2px;">{{ reason }}</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2>Alerts Linked to This Bill ({{ alerts|length }})</h2>
+  </div>
+  {% if alerts %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Alert Code</th><th>Category</th><th>Severity</th><th>Status</th><th>Description</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td><strong>{{ a['alert_code'] }}</strong></td>
+          <td>{{ a['alert_category'] }}</td>
+          <td><span class="badge badge-{{ a['severity']|lower }}">{{ a['severity'] }}</span></td>
+          <td><span class="badge badge-{{ a['review_status']|lower|replace(' ', '-') }}">{{ a['review_status'] }}</span></td>
+          <td>{{ a['description'] }}</td>
+          <td><a href="{{ url_for('alert_details', alert_id=a['id']) }}" class="btn btn-sm btn-primary">Review Alert</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No alerts linked to this bill.</div>
+  {% endif %}
+</div>
+{% endblock %}

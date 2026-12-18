@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Alert {{ alert['alert_code'] }} | MPLADS Monitoring{% endblock %}
+{% block page_heading %}Alert Review: {{ alert['alert_code'] }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>{{ alert['alert_category'] }} ({{ alert['alert_code'] }})</h2>
+    <a href="{{ url_for('alerts_list') }}" class="btn btn-sm btn-secondary">Back to Alerts</a>
+  </div>
+
+  <div class="form-grid">
+    <div><strong>Project ID:</strong> {% if project %}<a href="{{ url_for('view_project', project_id=project['project_id']) }}">{{ project['project_id'] }} - {{ project['project_name'] }}</a>{% else %}{{ alert['project_id'] or 'N/A' }}{% endif %}</div>
+    <div><strong>Severity:</strong> <span class="badge badge-{{ alert['severity']|lower }}">{{ alert['severity'] }}</span></div>
+    <div><strong>Review Status:</strong> <span class="badge badge-{{ alert['review_status']|lower|replace(' ', '-') }}">{{ alert['review_status'] }}</span></div>
+    <div><strong>Date Detected:</strong> {{ alert['date_detected'] }}</div>
+    <div><strong>Amount Involved:</strong> {% if alert['amount_involved'] is not none %}{{ alert['amount_involved'] | inr }}{% else %}-{% endif %}</div>
+    <div><strong>Record Type:</strong> {{ alert['related_record_type'] or '-' }}</div>
+  </div>
+
+  <div style="margin-top:14px;">
+    <strong>Description:</strong>
+    <p style="margin:4px 0 10px;">{{ alert['description'] }}</p>
+    <strong>Recommended Action:</strong>
+    <p style="margin:4px 0 0;">{{ alert['recommended_action'] }}</p>
+  </div>
+</div>
+
+{% if related_record %}
+<div class="card">
+  <div class="card-header">
+    <h3>Related {{ alert['related_record_type']|title }} Record</h3>
+  </div>
+  {% if alert['related_record_type'] == 'expense' %}
+  <div class="form-grid">
+    <div><strong>Expense ID:</strong> {{ related_record['expense_id'] }}</div>
+    <div><strong>Date:</strong> {{ related_record['expense_date'] }}</div>
+    <div><strong>Approved Amount:</strong> {{ related_record['approved_amount'] | inr }}</div>
+    <div><strong>Actual Expenditure:</strong> {{ related_record['actual_expenditure'] | inr }}</div>
+    <div><strong>Payment Amount:</strong> {{ related_record['payment_amount'] | inr }}</div>
+    <div><strong>Payment Ref:</strong> {{ related_record['payment_reference_number'] }}</div>
+  </div>
+  {% elif alert['related_record_type'] == 'bill' %}
+  <div class="form-grid">
+    <div><strong>Bill ID:</strong> <a href="{{ url_for('bill_detail', bill_id=related_record['bill_id']) }}">{{ related_record['bill_id'] }}</a></div>
+    <div><strong>Invoice #:</strong> {{ related_record['invoice_number'] }}</div>
+    <div><strong>Vendor:</strong> {{ related_record['vendor_name'] }}</div>
+    <div><strong>Invoice Amount:</strong> {{ related_record['invoice_amount'] | inr }}</div>
+    <div><strong>Payment Ref:</strong> {{ related_record['payment_reference'] }}</div>
+  </div>
+  {% elif alert['related_record_type'] == 'photo' %}
+  <div class="form-grid">
+    <div><strong>Filename:</strong> {{ related_record['photo_filename'] }}</div>
+    <div><strong>Quality Status:</strong> {{ related_record['quality_status'] }}</div>
+    <div><strong>Blur / Brightness:</strong> {{ related_record['blur_score'] }} / {{ related_record['brightness_score'] }}</div>
+    <div><strong>pHash:</strong> <code>{{ related_record['phash'] }}</code></div>
+  </div>
+  {% elif alert['related_record_type'] == 'progress' %}
+  <div class="form-grid">
+    <div><strong>Update Date:</strong> {{ related_record['update_date'] }}</div>
+    <div><strong>Progress %:</strong> {{ related_record['progress_percentage'] }}%</div>
+    <div><strong>Current Stage:</strong> {{ related_record['current_stage'] }}</div>
+    <div><strong>Work Description:</strong> {{ related_record['work_description'] }}</div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if related_bills %}
+<div class="card" style="border-left:4px solid #b91c1c;">
+  <div class="card-header">
+    <h3>Matching / Potentially Duplicate Bills ({{ related_bills|length }})</h3>
+  </div>
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Bill ID</th><th>Project</th><th>Invoice #</th><th>Vendor</th><th>Amount</th><th>Pay Ref</th><th>Reasons</th></tr></thead>
+      <tbody>
+        {% for rb in related_bills %}
+        <tr class="row-highlight">
+          <td><a href="{{ url_for('bill_detail', bill_id=rb['bill_id']) }}"><strong>{{ rb['bill_id'] }}</strong></a></td>
+          <td>{{ rb['project_id'] }}</td>
+          <td>{{ rb['invoice_number'] }}</td>
+          <td>{{ rb['vendor_name'] }}</td>
+          <td>{{ rb['invoice_amount'] | inr }}</td>
+          <td>{{ rb['payment_reference'] }}</td>
+          <td>{% for r in rb['match_reasons'] %}<span class="badge badge-high">{{ r }}</span> {% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h3>Officer Verification &amp; Status Update</h3></div>
+    <form method="POST" action="{{ url_for('review_alert', alert_id=alert['id']) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="review_status">Update Alert Status *</label>
+        <select id="review_status" name="review_status" class="form-control" required>
+          {% for st in statuses %}
+          <option value="{{ st }}" {% if alert['review_status'] == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="review_comments">Review Comments *</label>
+        <textarea id="review_comments" name="review_comments" rows="3" class="form-control" required placeholder="Document findings from vouchers, site verification, or agency clarification..."></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="verification_remarks">Verification Remarks</label>
+        <input type="text" id="verification_remarks" name="verification_remarks" class="form-control" placeholder="Optional reference / inspection memo number" />
+      </div>
+      <button type="submit" class="btn btn-primary">Submit Review Update</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Review Audit Trail ({{ reviews|length }})</h3></div>
+    {% if reviews %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead><tr><th>Date (UTC)</th><th>Officer</th><th>Transition</th><th>Comments</th></tr></thead>
+        <tbody>
+          {% for rv in reviews %}
+          <tr>
+            <td>{{ rv['reviewed_at'] }}</td>
+            <td>{{ rv['reviewed_by_name'] }}</td>
+            <td>{{ rv['previous_status'] }} &rarr; <strong>{{ rv['new_status'] }}</strong></td>
+            <td>{{ rv['review_comments'] }}{% if rv['verification_remarks'] %}<br><small>Remarks: {{ rv['verification_remarks'] }}</small>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No reviews logged yet for this alert.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

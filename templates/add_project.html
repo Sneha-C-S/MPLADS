@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Update Project {{ project_id }}{% else %}Add Project{% endif %} | MPLADS Monitoring{% endblock %}
+{% block page_heading %}{% if mode == 'edit' %}Update Project ({{ project_id }}){% else %}Add New MPLADS Project{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>{% if mode == 'edit' %}Edit Project Details{% else %}Manual Project Entry Form{% endif %}</h2>
+    <a href="{{ url_for('projects_list') }}" class="btn btn-sm btn-secondary">View All Projects</a>
+  </div>
+
+  <form method="POST" action="{% if mode == 'edit' %}{{ url_for('edit_project', project_id=project_id) }}{% else %}{{ url_for('add_project') }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="project_id">Project ID (Auto-Generated Unique)</label>
+        <input type="text" id="project_id" class="form-control" value="{{ project_id }}" readonly />
+      </div>
+      <div class="form-group">
+        <label for="project_name">Project Name *</label>
+        <input type="text" id="project_name" name="project_name" class="form-control" required value="{{ form.get('project_name', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="project_category">Project Category *</label>
+        <select id="project_category" name="project_category" class="form-control" required>
+          <option value="">-- Select Category --</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if form.get('project_category') == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="project_status">Project Status *</label>
+        <select id="project_status" name="project_status" class="form-control" required>
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if form.get('project_status', 'Pending') == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="state">State *</label>
+        <input type="text" id="state" name="state" class="form-control" required value="{{ form.get('state', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="district">District *</label>
+        <input type="text" id="district" name="district" class="form-control" required value="{{ form.get('district', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="constituency">Constituency *</label>
+        <input type="text" id="constituency" name="constituency" class="form-control" required value="{{ form.get('constituency', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="parliamentary_house">Parliamentary House *</label>
+        <select id="parliamentary_house" name="parliamentary_house" class="form-control" required>
+          <option value="">-- Select House --</option>
+          <option value="Lok Sabha" {% if form.get('parliamentary_house', 'Lok Sabha') == 'Lok Sabha' %}selected{% endif %}>Lok Sabha</option>
+          <option value="Rajya Sabha" {% if form.get('parliamentary_house') == 'Rajya Sabha' %}selected{% endif %}>Rajya Sabha</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="mp_name">MP Name *</label>
+        <input type="text" id="mp_name" name="mp_name" class="form-control" required value="{{ form.get('mp_name', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="implementing_agency">Implementing Agency *</label>
+        <input type="text" id="implementing_agency" name="implementing_agency" class="form-control" required value="{{ form.get('implementing_agency', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="sanctioned_amount">Sanctioned Amount (INR) *</label>
+        <input type="number" step="0.01" min="0" id="sanctioned_amount" name="sanctioned_amount" class="form-control" required value="{{ form.get('sanctioned_amount', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="project_start_date">Project Start Date *</label>
+        <input type="date" id="project_start_date" name="project_start_date" class="form-control" required value="{{ form.get('project_start_date', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="expected_completion_date">Expected Completion Date *</label>
+        <input type="date" id="expected_completion_date" name="expected_completion_date" class="form-control" required value="{{ form.get('expected_completion_date', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="officer_in_charge">Officer in Charge *</label>
+        <input type="text" id="officer_in_charge" name="officer_in_charge" class="form-control" required value="{{ form.get('officer_in_charge', '') }}" />
+      </div>
+      {% if is_admin_user %}
+      <div class="form-group">
+        <label for="assigned_user_id">Assigned Portal Account</label>
+        <select id="assigned_user_id" name="assigned_user_id" class="form-control">
+          {% for o in officers %}
+          <option value="{{ o['id'] }}" {% if form.get('assigned_user_id')|string == o['id']|string %}selected{% endif %}>
+            {{ o['full_name'] }} ({{ o['officer_id'] }} - {{ o['role'] }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="form-group full-width">
+        <label for="project_description">Project Description *</label>
+        <textarea id="project_description" name="project_description" rows="3" class="form-control" required>{{ form.get('project_description', '') }}</textarea>
+      </div>
+      <div class="form-group full-width">
+        <label for="remarks">Remarks</label>
+        <textarea id="remarks" name="remarks" rows="2" class="form-control">{{ form.get('remarks', '') }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      {% if mode == 'edit' %}
+      <button type="submit" class="btn btn-primary">Update Project</button>
+      <a href="{{ url_for('view_project', project_id=project_id) }}" class="btn btn-secondary">View Project</a>
+      {% else %}
+      <button type="submit" class="btn btn-primary">Save Project</button>
+      {% endif %}
+      <a href="{{ url_for('projects_list') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

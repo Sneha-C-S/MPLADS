@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Notification History | MPLADS Monitoring{% endblock %}
+{% block page_heading %}Notification Delivery History{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Total Notifications</div><div class="kpi-value">{{ stats['total'] }}</div></div>
+  <div class="kpi-card accent-info"><div class="kpi-label">Emails</div><div class="kpi-value">{{ stats['emails'] }}</div></div>
+  <div class="kpi-card accent-info"><div class="kpi-label">SMS</div><div class="kpi-value">{{ stats['sms'] }}</div></div>
+  <div class="kpi-card accent-warning"><div class="kpi-label">Pending</div><div class="kpi-value">{{ stats['pending'] }}</div></div>
+  <div class="kpi-card accent-danger"><div class="kpi-label">Failed</div><div class="kpi-value">{{ stats['failed'] }}</div></div>
+  <div class="kpi-card accent-success"><div class="kpi-label">Delivered</div><div class="kpi-value">{{ stats['delivered'] }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Notification Records</h2>
+    {% if is_admin_user %}
+    <a href="{{ url_for('notification_settings') }}" class="btn btn-sm btn-secondary">Notification Settings</a>
+    {% endif %}
+  </div>
+
+  <form method="GET" action="{{ url_for('notification_history') }}" class="filter-bar">
+    <div class="form-group">
+      <label for="channel">Channel</label>
+      <select id="channel" name="channel" class="form-control">
+        <option value="">All Channels</option>
+        <option value="Email" {% if filters['channel'] == 'Email' %}selected{% endif %}>Email</option>
+        <option value="SMS" {% if filters['channel'] == 'SMS' %}selected{% endif %}>SMS</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="status">Status</label>
+      <select id="status" name="status" class="form-control">
+        <option value="">All Statuses</option>
+        <option value="Sent" {% if filters['status'] == 'Sent' %}selected{% endif %}>Delivered</option>
+        <option value="Pending" {% if filters['status'] == 'Pending' %}selected{% endif %}>Pending</option>
+        <option value="Failed" {% if filters['status'] == 'Failed' %}selected{% endif %}>Failed</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="date_from">Date From</label>
+      <input id="date_from" name="date_from" type="date" class="form-control" value="{{ filters['date_from'] }}">
+    </div>
+    <div class="form-group">
+      <label for="date_to">Date To</label>
+      <input id="date_to" name="date_to" type="date" class="form-control" value="{{ filters['date_to'] }}">
+    </div>
+    <div class="form-group">
+      <label for="project_id">Project ID</label>
+      <select id="project_id" name="project_id" class="form-control">
+        <option value="">All Projects</option>
+        {% for project_id in project_ids %}
+        <option value="{{ project_id }}" {% if filters['project_id'] == project_id %}selected{% endif %}>{{ project_id }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="alert_category">Alert Category</label>
+      <select id="alert_category" name="alert_category" class="form-control">
+        <option value="">All Categories</option>
+        {% for category in categories %}
+        <option value="{{ category }}" {% if filters['alert_category'] == category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;align-items:end;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('notification_history') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  {% if notifications %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>Date / Time</th><th>Project</th><th>Recipient</th>
+          <th>Channel</th><th>Alert Category</th><th>Status</th><th>Provider Response</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for n in notifications %}
+        <tr>
+          <td><a href="{{ url_for('notification_details', notif_id=n['id']) }}"><strong>#{{ n['id'] }}</strong></a></td>
+          <td>{{ n['created_at'] }}{% if n['sent_at'] %}<br><small>Sent {{ n['sent_at'] }}</small>{% endif %}</td>
+          <td>{{ n['project_id'] or 'N/A' }}<br><small>{{ n['project_name'] or 'Project name not recorded' }}</small></td>
+          <td>{{ n['recipient_name'] }}<br><small>{{ n['recipient_contact'] }}</small></td>
+          <td>{{ n['channel'] }}</td>
+          <td>{{ n['alert_category'] }}</td>
+          <td><span class="badge badge-{{ n['status']|lower }}">{{ 'Delivered' if n['status'] == 'Sent' else n['status'] }}</span></td>
+          <td style="max-width:280px;font-size:12px;">{{ n['provider_response'] or '-' }}</td>
+          <td>
+            {% if n['status'] in ['Pending', 'Failed'] and (is_admin_user or n['recipient_user_id'] == current_user['id']) %}
+            <form method="POST" action="{{ url_for('retry_notification_route', notif_id=n['id']) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-sm btn-secondary">Retry</button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('notification_details', notif_id=n['id']) }}" class="btn btn-sm btn-outline">Details</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No notification records match the selected filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

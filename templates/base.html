@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AI-Powered MPLADS Monitoring System{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+{% if current_user %}
+<div class="app-shell">
+  <aside class="sidebar" id="appSidebar">
+    <div class="sidebar-brand">
+      <div class="brand-emblem">
+        <div class="brand-icon">MP</div>
+        <div>
+          <div class="brand-title">MPLADS Monitoring System</div>
+          <div class="brand-subtitle">Government-style monitoring application</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <div class="nav-section-label">Parliamentary Monitoring</div>
+      <a href="{{ url_for('lok_sabha_dashboard') }}" class="nav-link {% if request.endpoint == 'lok_sabha_dashboard' %}active{% endif %}">
+        <span>Lok Sabha</span>
+      </a>
+      <a href="{{ url_for('rajya_sabha_dashboard') }}" class="nav-link {% if request.endpoint == 'rajya_sabha_dashboard' %}active{% endif %}">
+        <span>Rajya Sabha</span>
+      </a>
+
+      <div class="nav-section-label">MPLADS Dashboard</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <span>Dashboard</span>
+      </a>
+
+      <div class="nav-section-label">Projects &amp; Finance</div>
+      {% if can_edit_records %}
+      <a href="{{ url_for('add_project') }}" class="nav-link {% if request.endpoint == 'add_project' %}active{% endif %}">
+        <span>Add Project</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('projects_list') }}" class="nav-link {% if request.endpoint in ['projects_list', 'view_project', 'edit_project'] %}active{% endif %}">
+        <span>View Projects</span>
+      </a>
+      {% if can_edit_records %}
+      <a href="{{ url_for('add_expense') }}" class="nav-link {% if request.endpoint == 'add_expense' %}active{% endif %}">
+        <span>Add Expenses</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('expenses_list') }}" class="nav-link {% if request.endpoint == 'expenses_list' %}active{% endif %}">
+        <span>Expenditure Ledger</span>
+      </a>
+      <a href="{{ url_for('bills_list') }}" class="nav-link {% if request.endpoint in ['bills_list', 'add_bill', 'bill_detail'] %}active{% endif %}">
+        <span>Bills and Invoices</span>
+      </a>
+      {% if can_edit_records %}
+      <a href="{{ url_for('add_payment') }}" class="nav-link {% if request.endpoint == 'add_payment' %}active{% endif %}">
+        <span>Add Payment</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('payments_list') }}" class="nav-link {% if request.endpoint in ['payments_list', 'payment_detail', 'confirm_payment_ocr', 'upload_additional_payment_docs'] %}active{% endif %}">
+        <span>Payment History</span>
+      </a>
+      <a href="{{ url_for('payment_dashboard') }}" class="nav-link {% if request.endpoint == 'payment_dashboard' %}active{% endif %}">
+        <span>Payment AI Dashboard</span>
+      </a>
+
+      <div class="nav-section-label">Monitoring &amp; AI</div>
+      {% if can_edit_records %}
+      <a href="{{ url_for('progress_monitor') }}" class="nav-link {% if request.endpoint == 'progress_monitor' %}active{% endif %}">
+        <span>Project Progress</span>
+      </a>
+      <a href="{{ url_for('photos_page') }}" class="nav-link {% if request.endpoint == 'photos_page' %}active{% endif %}">
+        <span>Upload Project Photos</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('ai_detection') }}" class="nav-link {% if request.endpoint == 'ai_detection' %}active{% endif %}">
+        <span>AI Anomaly Detection</span>
+      </a>
+      <a href="{{ url_for('alerts_list') }}" class="nav-link {% if request.endpoint in ['alerts_list', 'alert_details'] %}active{% endif %}">
+        <span>Alerts and Notifications</span>
+        {% if pending_alerts_count > 0 %}
+        <span class="nav-badge">{{ pending_alerts_count }}</span>
+        {% endif %}
+      </a>
+      <a href="{{ url_for('notification_history') }}" class="nav-link {% if request.endpoint == 'notification_history' %}active{% endif %}">
+        <span>Notification History</span>
+      </a>
+      {% if is_admin_user %}
+      <a href="{{ url_for('notification_settings') }}" class="nav-link {% if request.endpoint == 'notification_settings' %}active{% endif %}">
+        <span>Notification Settings</span>
+      </a>
+      {% endif %}
+
+      <div class="nav-section-label">Administration</div>
+      <a href="{{ url_for('reports_page') }}" class="nav-link {% if request.endpoint == 'reports_page' %}active{% endif %}">
+        <span>Reports</span>
+      </a>
+      {% if is_admin_user %}
+      <a href="{{ url_for('officer_management') }}" class="nav-link {% if request.endpoint == 'officer_management' %}active{% endif %}">
+        <span>Officer Management</span>
+      </a>
+      <a href="{{ url_for('admin_payment_review_queue') }}" class="nav-link {% if request.endpoint in ['admin_payment_review_queue', 'admin_review_payment'] %}active{% endif %}">
+        <span>Payment Admin Review</span>
+      </a>
+      {% endif %}
+      <a href="{{ url_for('change_password') }}" class="nav-link {% if request.endpoint == 'change_password' %}active{% endif %}">
+        <span>Change Password</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <form method="POST" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="logout-btn">Logout ({{ current_user['officer_id'] }})</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-toggle" id="sidebarToggleBtn">Menu</button>
+        <div class="page-title-block">
+          <div class="government-identification">MPLADS MONITORING APPLICATION | INDIA</div>
+          <h1>{% block page_heading %}MPLADS Monitoring Portal{% endblock %}</h1>
+          <p>{% block page_subheading %}AI-Powered MPLADS Monitoring System for Detecting Anomalies, Fraud Indicators &amp; Inefficiencies{% endblock %}</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <form method="GET" action="{{ url_for('projects_list') }}" class="portal-search">
+          <label class="sr-only" for="portalSearch">Search projects</label>
+          <input id="portalSearch" name="q" type="search" placeholder="Search projects" aria-label="Search projects">
+        </form>
+        {% if current_user %}
+        <div class="notification-menu">
+          <button type="button" class="notification-bell" id="notificationBell" aria-label="Notifications" aria-expanded="false">
+            <span aria-hidden="true">&#128276;</span>
+            {% if unread_notifications_count > 0 %}
+            <span class="notification-count">{{ unread_notifications_count }}</span>
+            {% endif %}
+          </button>
+          <div class="notification-dropdown" id="notificationDropdown">
+            <div class="notification-dropdown-header">
+              <strong>Notifications</strong>
+              {% if unread_notifications_count > 0 %}
+              <form method="POST" action="{{ url_for('mark_all_notifications_read') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="notification-link-button">Mark all read</button>
+              </form>
+              {% endif %}
+            </div>
+            {% if recent_notifications %}
+            <div class="notification-list">
+              {% for notification in recent_notifications %}
+              <a class="notification-item {% if not notification['read_at'] %}unread{% endif %}"
+                 href="{{ url_for('mark_notification_read', notif_id=notification['id']) }}">
+                <span class="notification-dot"></span>
+                <span>
+                  <strong>{{ notification['alert_category'] }}</strong>
+                  <small>{{ notification['alert_code'] }} &bull; {{ notification['severity'] }}</small>
+                  <small>{{ notification['created_at'] }}</small>
+                </span>
+              </a>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="notification-empty">No notifications yet.</div>
+            {% endif %}
+            <a class="notification-history-link" href="{{ url_for('notification_history') }}">View notification history</a>
+          </div>
+        </div>
+        {% endif %}
+        {% if is_admin_user %}
+        <a href="{{ url_for('notification_settings') }}" class="mode-pill {% if notif_cfg and notif_cfg.smtp_configured or notif_cfg and notif_cfg.twilio_configured %}live{% else %}test{% endif %}">
+          Notification Providers
+        </a>
+        {% endif %}
+        <div class="user-chip">
+          <strong>{{ current_user['full_name'] }}</strong>
+          <span>{{ current_user['role'] }} &bull; {{ current_user['officer_id'] }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+          <div class="alert-banner {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="portal-footer">
+      <div>
+        <strong>MPLADS Monitoring Application</strong>
+        <p>AI-assisted project monitoring. This application is not an official Lok Sabha, Rajya Sabha, or Government of India website.</p>
+      </div>
+      <div>
+        <strong>Important Links</strong>
+        <a href="{{ url_for('projects_list') }}">Project Monitoring</a>
+        <a href="{{ url_for('reports_page') }}">Reports</a>
+        <a href="{{ url_for('notification_history') }}">Notifications</a>
+      </div>
+      <div>
+        <strong>Help and Accessibility</strong>
+        <span>Privacy and data handled under application policy</span>
+        <span>Last updated: 17 December 2026</span>
+      </div>
+    </footer>
+  </div>
+</div>
+{% else %}
+<div class="auth-wrapper">
+  {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

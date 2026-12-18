@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Add Expenditure | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Record Project Expenditure{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Manual Expenditure Entry</h2>
+    <a href="{{ url_for('expenses_list') }}" class="btn btn-sm btn-secondary">View Expense Ledger</a>
+  </div>
+
+  {% if not projects %}
+  <div class="empty-state">You must first <a href="{{ url_for('add_project') }}">create a project</a> before recording expenditure.</div>
+  {% else %}
+  <form method="POST" action="{{ url_for('add_expense') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="expense_id">Expense ID (Auto-Generated)</label>
+        <input type="text" id="expense_id" class="form-control" value="{{ expense_id }}" readonly />
+      </div>
+      <div class="form-group">
+        <label for="project_id">Project *</label>
+        <select id="project_id" name="project_id" class="form-control" required>
+          <option value="">-- Select Project --</option>
+          {% for p in projects %}
+          <option value="{{ p['project_id'] }}" {% if form.get('project_id') == p['project_id'] %}selected{% endif %}>
+            {{ p['project_id'] }} - {{ p['project_name'] }} (Sanctioned: {{ p['sanctioned_amount'] | inr }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="expense_date">Expense Date *</label>
+        <input type="date" id="expense_date" name="expense_date" class="form-control" required value="{{ form.get('expense_date', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="expense_category">Expense Category *</label>
+        <select id="expense_category" name="expense_category" class="form-control" required>
+          <option value="">-- Select Category --</option>
+          {% for c in categories %}
+          <option value="{{ c }}" {% if form.get('expense_category') == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="approved_amount">Approved Amount (INR) *</label>
+        <input type="number" step="0.01" min="0" id="approved_amount" name="approved_amount" class="form-control" required value="{{ form.get('approved_amount', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="actual_expenditure">Actual Expenditure (INR) *</label>
+        <input type="number" step="0.01" min="0" id="actual_expenditure" name="actual_expenditure" class="form-control" required value="{{ form.get('actual_expenditure', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="payment_amount">Payment Amount (INR) *</label>
+        <input type="number" step="0.01" min="0" id="payment_amount" name="payment_amount" class="form-control" required value="{{ form.get('payment_amount', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="payment_reference_number">Payment Reference Number *</label>
+        <input type="text" id="payment_reference_number" name="payment_reference_number" class="form-control" required placeholder="UTR / Cheque / Treasury Ref" value="{{ form.get('payment_reference_number', '') }}" />
+      </div>
+      <div class="form-group">
+        <label for="entered_by">Entered By *</label>
+        <input type="text" id="entered_by" name="entered_by" class="form-control" required value="{{ form.get('entered_by', '') }}" />
+      </div>
+      <div class="form-group full-width">
+        <label for="description">Description *</label>
+        <textarea id="description" name="description" rows="3" class="form-control" required>{{ form.get('description', '') }}</textarea>
+      </div>
+    </div>
+
+    <div id="expenseVariancePreview" class="alert-banner info" style="margin-top:14px;">
+      Enter Approved and Actual amounts to preview variance.
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save Expenditure</button>
+      <a href="{{ url_for('expenses_list') }}" class="btn btn-outline">Cancel</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

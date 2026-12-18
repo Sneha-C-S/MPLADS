@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+
+# Database & Instance
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded Files
+uploads/bills/*
+!uploads/bills/.gitkeep
+uploads/project_photos/*
+!uploads/project_photos/.gitkeep
+uploads/payments/*
+!uploads/payments/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.pytest_cache/

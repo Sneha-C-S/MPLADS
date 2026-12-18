@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Project Photos | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Project Photo Upload &amp; Verification{% endblock %}
+
+{% block content %}
+<div class="alert-banner info" style="margin-bottom:16px;">
+  <div>
+    <strong>Verification Policy:</strong> Image hashing (SHA-256, pHash, dHash) and OpenCV quality checks (blur, brightness, resolution) assist officers by flagging repeated or low-clarity images for manual inspection. Automated checks do not determine whether construction work is genuine.
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Upload Site Progress Photograph</h2>
+  </div>
+  {% if not projects %}
+  <div class="empty-state">Please <a href="{{ url_for('add_project') }}">add a project</a> before uploading site photographs.</div>
+  {% else %}
+  <form method="POST" action="{{ url_for('photos_page') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="project_id">Project *</label>
+        <select id="project_id" name="project_id" class="form-control" required>
+          {% for p in projects %}
+          <option value="{{ p['project_id'] }}" {% if project_filter == p['project_id'] %}selected{% endif %}>
+            {{ p['project_id'] }} - {{ p['project_name'] }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="photo">Photograph File (PNG, JPG, JPEG, WEBP, max 5 MB) *</label>
+        <input type="file" id="photo" name="photo" class="form-control" accept=".png,.jpg,.jpeg,.webp" required />
+      </div>
+      <div class="form-group">
+        <label for="upload_date">Upload Date *</label>
+        <input type="date" id="upload_date" name="upload_date" class="form-control" required value="{{ today_str }}" />
+      </div>
+      <div class="form-group">
+        <label for="uploaded_by">Uploaded By *</label>
+        <input type="text" id="uploaded_by" name="uploaded_by" class="form-control" required value="{{ default_uploaded_by }}" />
+      </div>
+      <div class="form-group">
+        <label for="location">Location / GPS Coordinates (if available)</label>
+        <input type="text" id="location" name="location" class="form-control" placeholder="e.g., Ward 4, 28.6139 N, 77.2090 E" />
+      </div>
+      <div class="form-group full-width">
+        <label for="description">Photo Description *</label>
+        <textarea id="description" name="description" rows="2" class="form-control" required></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Upload &amp; Analyze Photo</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Uploaded Site Photographs ({{ photos|length }})</h2>
+    <form method="GET" action="{{ url_for('photos_page') }}" style="display:flex;gap:8px;">
+      <select name="project_id" class="form-control" style="padding:5px 8px;">
+        <option value="">All Projects</option>
+        {% for p in projects %}
+        <option value="{{ p['project_id'] }}" {% if project_filter == p['project_id'] %}selected{% endif %}>{{ p['project_id'] }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+    </form>
+  </div>
+
+  {% if photos %}
+  <div class="photo-grid">
+    {% for ph in photos %}
+    <div class="photo-card {% if ph['is_flagged'] %}flagged{% endif %}">
+      <img src="{{ url_for('serve_photo_upload', filename=ph['photo_path']) }}" alt="{{ ph['description'] }}" />
+      <div class="photo-meta">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>{{ ph['project_id'] }}</strong>
+          {% if ph['is_flagged'] %}
+          <span class="badge badge-high">Flagged for Review</span>
+          {% else %}
+          <span class="badge badge-low">Verified Clear</span>
+          {% endif %}
+        </div>
+        <div style="margin-bottom:6px;">{{ ph['description'] }}</div>
+        <div style="color:#475569;font-size:11.5px;">
+          Date: {{ ph['upload_date'] }} | By: {{ ph['uploaded_by'] }}<br>
+          Location: {{ ph['location'] or 'Not specified' }}<br>
+          Dimensions: {{ ph['image_width'] }}x{{ ph['image_height'] }} | Quality: <strong>{{ ph['quality_status'] }}</strong><br>
+          Blur Score: {{ ph['blur_score'] }} | Brightness: {{ ph['brightness_score'] }}<br>
+          pHash: <code>{{ ph['phash'] }}</code>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">No project photos uploaded yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

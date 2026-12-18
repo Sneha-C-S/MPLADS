@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Notification Details | MPLADS Monitoring{% endblock %}
+{% block page_heading %}Notification #{{ notification['id'] }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2>Delivery Details</h2>
+    <a href="{{ url_for('notification_history') }}" class="btn btn-sm btn-secondary">Back to History</a>
+  </div>
+  <div class="detail-grid">
+    <dt>Notification ID</dt><dd>#{{ notification['id'] }}</dd>
+    <dt>Date and time</dt><dd>{{ notification['created_at'] }}</dd>
+    <dt>Project ID</dt><dd>{{ notification['project_id'] or 'N/A' }}</dd>
+    <dt>Project name</dt><dd>{{ notification['project_name'] or 'Not recorded' }}</dd>
+    <dt>Recipient</dt><dd>{{ notification['recipient_name'] }} ({{ notification['recipient_contact'] }})</dd>
+    <dt>Channel</dt><dd>{{ notification['channel'] }}</dd>
+    <dt>Alert category</dt><dd>{{ notification['alert_category'] }}</dd>
+    <dt>Alert code</dt><dd>{{ notification['alert_code'] }}</dd>
+    <dt>Delivery status</dt>
+    <dd><span class="badge badge-{{ notification['status']|lower }}">{{ 'Delivered' if notification['status'] == 'Sent' else notification['status'] }}</span></dd>
+    <dt>Provider message ID</dt><dd>{{ notification['provider_message_id'] or '-' }}</dd>
+    <dt>Provider response</dt><dd>{{ notification['provider_response'] or '-' }}</dd>
+    <dt>Sent timestamp</dt><dd>{{ notification['sent_at'] or '-' }}</dd>
+  </div>
+  <hr>
+  <h3>Message</h3>
+  <p style="white-space:pre-line;">{{ notification['message'] }}</p>
+  <h3>Recommended action</h3>
+  <p>{{ notification['recommended_action'] }}</p>
+</div>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}Executive Monitoring Dashboard{% endblock %}
+
+{% block head_extra %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+{% if kpis['total_projects'] == 0 %}
+<div class="alert-banner info" style="margin-bottom:18px;">
+  <div>
+    <strong>Clean Initial State:</strong> No pre-filled government records exist. All figures below are computed dynamically from the SQLite database. Start by clicking
+    <a href="{{ url_for('add_project') }}" style="font-weight:700;text-decoration:underline;">Add Project</a> to enter your first MPLADS project manually.
+  </div>
+</div>
+{% endif %}
+
+<!-- 10 Required Dashboard KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Projects</div>
+    <div class="kpi-value">{{ kpis['total_projects'] }}</div>
+    <div class="kpi-sub">Manually entered records</div>
+  </div>
+  <div class="kpi-card accent-success">
+    <div class="kpi-label">Completed Projects</div>
+    <div class="kpi-value">{{ kpis['completed_projects'] }}</div>
+    <div class="kpi-sub">Status: Completed</div>
+  </div>
+  <div class="kpi-card accent-info">
+    <div class="kpi-label">Ongoing Projects</div>
+    <div class="kpi-value">{{ kpis['ongoing_projects'] }}</div>
+    <div class="kpi-sub">Active execution</div>
+  </div>
+  <div class="kpi-card accent-warning">
+    <div class="kpi-label">Pending Projects</div>
+    <div class="kpi-value">{{ kpis['pending_projects'] }}</div>
+    <div class="kpi-sub">Awaiting start</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Approved Amount</div>
+    <div class="kpi-value" style="font-size:20px;">{{ kpis['total_approved_amount'] | inr }}</div>
+    <div class="kpi-sub">Total sanctioned allocation</div>
+  </div>
+  <div class="kpi-card accent-info">
+    <div class="kpi-label">Total Expenditure</div>
+    <div class="kpi-value" style="font-size:20px;">{{ kpis['total_expenditure'] | inr }}</div>
+    <div class="kpi-sub">Recorded actual spending</div>
+  </div>
+  <div class="kpi-card accent-danger">
+    <div class="kpi-label">Suspicious Expense Alerts</div>
+    <div class="kpi-value">{{ kpis['suspicious_expense_alerts'] }}</div>
+    <div class="kpi-sub">Active expense &amp; payment flags</div>
+  </div>
+  <div class="kpi-card accent-danger">
+    <div class="kpi-label">Duplicate Bill Alerts</div>
+    <div class="kpi-value">{{ kpis['duplicate_bill_alerts'] }}</div>
+    <div class="kpi-sub">Active invoice duplication flags</div>
+  </div>
+  <div class="kpi-card accent-warning">
+    <div class="kpi-label">Delayed Projects</div>
+    <div class="kpi-value">{{ kpis['delayed_projects'] }}</div>
+    <div class="kpi-sub">Overdue or marked Delayed</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Pending Notifications</div>
+    <div class="kpi-value">{{ kpis['pending_notifications'] }}</div>
+    <div class="kpi-sub">Provider delivery queue</div>
+  </div>
+
+
+</div>
+
+<!-- 5 Required Charts -->
+<div class="charts-grid">
+  <div class="card">
+    <div class="card-header"><h3>Project Status Distribution</h3></div>
+    {% if charts['status_labels'] %}
+    <div class="chart-box"><canvas id="chartProjectStatus"></canvas></div>
+    {% else %}
+    <div class="empty-state">No project records yet. Chart will populate once projects are added.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Approved vs Actual Expenditure</h3></div>
+    {% if charts['approved_vs_actual_labels'] %}
+    <div class="chart-box"><canvas id="chartApprovedVsActual"></canvas></div>
+    {% else %}
+    <div class="empty-state">No project/expenditure data yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Monthly Expenditure Trend</h3></div>
+    {% if charts['monthly_labels'] %}
+    <div class="chart-box"><canvas id="chartMonthlyExp"></canvas></div>
+    {% else %}
+    <div class="empty-state">No expenditure entries recorded yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>State-wise Project Distribution</h3></div>
+    {% if charts['state_labels'] %}
+    <div class="chart-box"><canvas id="chartStateDist"></canvas></div>
+    {% else %}
+    <div class="empty-state">No state distribution data yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>Alert Category Distribution</h3></div>
+    {% if charts['alert_category_labels'] %}
+    <div class="chart-box"><canvas id="chartAlertCategories"></canvas></div>
+    {% else %}
+    <div class="empty-state">Zero anomaly alerts recorded so far.</div>
+    {% endif %}
+  </div>
+
+
+
+
+
+
+</div>
+
+<!-- Recent Alerts & Recent Projects -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Recent Anomaly Alerts</h2>
+      <a href="{{ url_for('alerts_list') }}" class="btn btn-sm btn-secondary">View All Alerts</a>
+    </div>
+    {% if recent_alerts %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Category</th>
+            <th>Project</th>
+            <th>Severity</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in recent_alerts %}
+          <tr>
+            <td><a href="{{ url_for('alert_details', alert_id=a['id']) }}"><strong>{{ a['alert_code'] }}</strong></a></td>
+            <td>{{ a['alert_category'] }}</td>
+            <td>{{ a['project_id'] or 'N/A' }}</td>
+            <td><span class="badge badge-{{ a['severity']|lower }}">{{ a['severity'] }}</span></td>
+            <td><span class="badge badge-{{ a['review_status']|lower|replace(' ', '-') }}">{{ a['review_status'] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No alerts have been generated yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Recent Projects</h2>
+      <a href="{{ url_for('projects_list') }}" class="btn btn-sm btn-secondary">View All Projects</a>
+    </div>
+    {% if recent_projects %}
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Project ID</th>
+            <th>Name</th>
+            <th>Sanctioned</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in recent_projects %}
+          <tr>
+            <td><a href="{{ url_for('view_project', project_id=p['project_id']) }}"><strong>{{ p['project_id'] }}</strong></a></td>
+            <td>{{ p['project_name'] }}</td>
+            <td>{{ p['sanctioned_amount'] | inr }}</td>
+            <td><span class="badge badge-{{ p['project_status']|lower|replace(' ', '-') }}">{{ p['project_status'] }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">No projects entered yet. <a href="{{ url_for('add_project') }}">Add your first project</a>.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dashboardChartsData = {{ charts | tojson }};
+  document.addEventListener("DOMContentLoaded", function () {
+    initDashboardCharts(dashboardChartsData);
+  });
+</script>
+{% endblock %}

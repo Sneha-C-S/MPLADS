@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Payment Verification {{ payment.payment_code }} | MPLADS{% endblock %}
+{% block page_heading %}Payment Verification{% endblock %}
+{% block page_subheading %}{{ payment.payment_code }} · AI-generated checks are advisory and require human review{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header"><h2>Submitted claim</h2><span class="badge badge-{{ payment.admin_review_status|lower|replace(' ', '-') }}">{{ payment.admin_review_status }}</span></div>
+    <dl class="detail-grid">
+      <dt>Project</dt><dd>{{ payment.project_id }} — {{ project.project_name }}</dd>
+      <dt>Contractor</dt><dd>{{ payment.contractor_name }}</dd>
+      <dt>Bill / invoice number</dt><dd>{{ payment.bill_number }}</dd>
+      <dt>Invoice amount</dt><dd>{{ payment.invoice_amount | inr }}</dd>
+      <dt>Payment date</dt><dd>{{ payment.payment_date }}</dd>
+      <dt>Entered transaction ID / UTR</dt><dd>{{ payment.transaction_id or 'Unknown' }}</dd>
+      <dt>AI assessment</dt><dd>{{ payment.ai_status }}</dd>
+      <dt>Risk score</dt><dd><strong>{{ payment.risk_score }}/100</strong> (advisory)</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <div class="card-header"><h2>Uploaded documents</h2></div>
+    <ul class="document-list">
+      {% for label, path, filename in [
+        ('Invoice', payment.invoice_path, payment.invoice_filename),
+        ('Bank transaction proof', payment.bank_proof_path, payment.bank_proof_filename),
+        ('Work order', payment.work_order_path, payment.work_order_filename),
+        ('Measurement book', payment.measurement_book_path, payment.measurement_book_filename)
+      ] %}
+      <li><strong>{{ label }}:</strong> {% if path %}<a href="{{ url_for('serve_payment_upload', filename=path) }}">{{ filename }}</a>{% else %}<span class="text-muted">Not uploaded</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    <form method="POST" action="{{ url_for('upload_additional_payment_docs', payment_code=payment.payment_code) }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid">
+        <div class="form-group"><label for="invoice_doc">Replace / add invoice</label><input type="file" id="invoice_doc" name="invoice_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+        <div class="form-group"><label for="bank_proof_doc">Replace / add bank proof</label><input type="file" id="bank_proof_doc" name="bank_proof_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+        <div class="form-group"><label for="work_order_doc">Replace / add work order</label><input type="file" id="work_order_doc" name="work_order_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+        <div class="form-group"><label for="measurement_book_doc">Replace / add measurement book</label><input type="file" id="measurement_book_doc" name="measurement_book_doc" class="form-control" accept=".pdf,.jpg,.jpeg,.png"></div>
+      </div>
+      <button class="btn btn-secondary" type="submit">Upload supporting documents</button>
+    </form>
+  </section>
+</div>
+
+<section class="card" style="margin-top:18px;">
+  <div class="card-header"><h2>OCR extraction — confirm or correct</h2>{% if payment.ocr_confirmed_by_officer %}<span class="badge badge-completed">Officer confirmed</span>{% else %}<span class="badge badge-pending">Confirmation required</span>{% endif %}</div>
+  <p>OCR may be incomplete or incorrect. Review the source documents and retain Unknown for unsupported information.</p>
+  <form method="POST" action="{{ url_for('confirm_payment_ocr', payment_code=payment.payment_code) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group"><label for="ocr_invoice_number">Invoice number</label><input id="ocr_invoice_number" name="ocr_invoice_number" class="form-control" value="{{ payment.ocr_invoice_number }}"></div>
+      <div class="form-group"><label for="ocr_contractor_name">Contractor</label><input id="ocr_contractor_name" name="ocr_contractor_name" class="form-control" value="{{ payment.ocr_contractor_name }}"></div>
+      <div class="form-group"><label for="ocr_invoice_amount">Invoice amount (INR)</label><input type="number" min="0" step="0.01" id="ocr_invoice_amount" name="ocr_invoice_amount" class="form-control" value="{{ payment.ocr_invoice_amount if payment.ocr_invoice_amount is not none else '' }}" placeholder="Leave blank if Unknown"></div>
+      <div class="form-group"><label for="ocr_invoice_date">Invoice date</label><input id="ocr_invoice_date" name="ocr_invoice_date" class="form-control" value="{{ payment.ocr_invoice_date }}"></div>
+      <div class="form-group"><label for="ocr_transaction_ref">Transaction reference</label><input id="ocr_transaction_ref" name="ocr_transaction_ref" class="form-control" value="{{ payment.ocr_transaction_ref }}"></div>
+      <div class="form-group"><label for="ocr_payment_method">Payment method</label><select id="ocr_payment_method" name="ocr_payment_method" class="form-control">{% for method in ['Unknown', 'NEFT', 'RTGS', 'IMPS', 'UPI', 'Cheque', 'Other'] %}<option value="{{ method }}" {% if payment.ocr_payment_method == method %}selected{% endif %}>{{ method }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label>Bank proof amount / date</label><div class="form-control" aria-readonly="true">{{ payment.ocr_bank_amount if payment.ocr_bank_amount is not none else 'Unknown' }} / {{ payment.ocr_bank_date }}</div></div>
+      <div class="form-group full-width"><label for="ocr_confirmation_notes">Officer confirmation notes</label><textarea id="ocr_confirmation_notes" name="ocr_confirmation_notes" rows="2" class="form-control">{{ payment.ocr_confirmation_notes or '' }}</textarea></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Confirm extracted information and re-run checks</button>
+  </form>
+</section>
+
+<div class="grid-2" style="margin-top:18px;">
+  <section class="card"><div class="card-header"><h2>Verification checks</h2></div>
+    {% if checks %}<div class="table-responsive"><table class="data-table"><thead><tr><th>Check</th><th>Result</th><th>Details</th></tr></thead><tbody>{% for key, check in checks.items() %}<tr><td>{{ key|replace('_', ' ')|title }}</td><td>{{ check.status }}</td><td>{{ check.detail }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">Checks run when documents are uploaded.</div>{% endif %}
+  </section>
+  <section class="card"><div class="card-header"><h2>Anomaly explanations</h2></div>
+    {% if reasons %}<ul>{% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% else %}<div class="empty-state">No anomaly reasons currently recorded. This is not an approval.</div>{% endif %}
+    <p><strong>Risk score:</strong> {{ payment.risk_score }}/100. This is a review aid, not a fraud determination.</p>
+  </section>
+</div>
+
+{% if alerts %}
+<section class="card" style="margin-top:18px;"><div class="card-header"><h2>Related alerts</h2></div><ul>{% for a in alerts %}<li><a href="{{ url_for('alert_details', alert_id=a.id) }}">{{ a.alert_code }} — {{ a.alert_category }} ({{ a.severity }})</a>: {{ a.description }}</li>{% endfor %}</ul></section>
+{% endif %}
+
+{% if is_admin_user %}
+<section class="card" style="margin-top:18px;">
+  <div class="card-header"><h2>Administrator decision</h2></div>
+  <p>Inspect the uploaded evidence before recording a decision. A decision and remarks are retained in the audit history.</p>
+  <form method="POST" action="{{ url_for('admin_review_payment', payment_code=payment.payment_code) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="form-group"><label for="review_action">Decision</label><select id="review_action" name="review_action" class="form-control" required><option value="">Select decision</option>{% for action in ['Approve Verification', 'Reject Verification', 'Request Additional Documents', 'Mark for Investigation'] %}<option value="{{ action }}">{{ action }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label for="admin_remarks">Decision / evidence notes *</label><textarea id="admin_remarks" name="admin_remarks" rows="3" class="form-control" required></textarea></div>
+    </div>
+    <button class="btn btn-primary" type="submit">Record administrator decision</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card" style="margin-top:18px;"><div class="card-header"><h2>Decision audit history</h2></div>
+  {% if reviews %}<div class="table-responsive"><table class="data-table"><thead><tr><th>Date</th><th>Reviewer</th><th>Action</th><th>Status change</th><th>Remarks</th></tr></thead><tbody>{% for r in reviews %}<tr><td>{{ r.reviewed_at }}</td><td>{{ r.reviewed_by_name }}</td><td>{{ r.action }}</td><td>{{ r.previous_status }} → {{ r.new_status }}</td><td>{{ r.remarks }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No review decisions have been recorded.</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}AI Anomaly Detection | AI-Powered MPLADS Monitoring System{% endblock %}
+{% block page_heading %}AI-Based Anomaly Detection Engine{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2>Detection Engine &amp; Manual Scan</h2>
+    </div>
+    <p style="font-size:13.5px;color:#334155;margin-top:0;">
+      Automatic rule-based anomaly detection runs whenever project, expenditure, bill, progress, or photo records are added or updated.
+      You can also trigger a full system scan below.
+    </p>
+    <ul style="font-size:13px;color:#334155;padding-left:18px;line-height:1.7;">
+      <li><strong>A. Unusual Expenditure:</strong> Flags expenses exceeding approved amount (threshold: {{ threshold_pct }}%) and cumulative spending above project sanction.</li>
+      <li><strong>B. Duplicate Invoices:</strong> Flags repeated invoice numbers, vendor+invoice matches, repeated payment references, identical document hashes, and similar vendor amounts (tolerance: {{ tolerance_pct }}%).</li>
+      <li><strong>C. Payment Irregularities:</strong> Flags payment amounts exceeding approved amount and repeated payment references across expenses.</li>
+      <li><strong>D. Project Delay Detection:</strong> Flags non-completed projects past their expected completion date.</li>
+      <li><strong>E. Unusual Progress &amp; Photos:</strong> Flags progress regression, rapid progress jumps, spending-vs-progress mismatches, duplicate image hashes, and OpenCV image quality issues.</li>
+    </ul>
+
+    <form method="POST" action="{{ url_for('run_ai_scan') }}" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-primary">Run Full Anomaly Detection Scan</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>Scikit-learn Advisory Status &amp; Thresholds</h2>
+    </div>
+    <div class="alert-banner {% if expense_count >= min_ml %}success{% else %}info{% endif %}" style="margin-bottom:14px;">
+      <div>
+        <strong>IsolationForest Statistical Outlier Check:</strong><br>
+        {% if expense_count >= min_ml %}
+        Active ({{ expense_count }} expense records available; minimum required: {{ min_ml }}). Flags statistical outliers as advisory signals for human verification.
+        {% else %}
+        On Standby ({{ expense_count }}/{{ min_ml }} expense records entered). Rule-based checks are actively monitoring every record. Statistical ML activates automatically once {{ min_ml }} records exist and never makes fraud accusations on its own.
+        {% endif %}
+      </div>
+    </div>
+
+    {% if is_admin_user %}
+    <form method="POST" action="{{ url_for('update_detection_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="expense_overage_threshold_pct">Expense Overage High-Alert Threshold (%)</label>
+          <input type="number" step="0.5" min="0" id="expense_overage_threshold_pct" name="expense_overage_threshold_pct" class="form-control" value="{{ threshold_pct }}" required />
+        </div>
+        <div class="form-group">
+          <label for="similar_invoice_tolerance_pct">Similar Invoice Amount Tolerance (%)</label>
+          <input type="number" step="0.5" min="0" id="similar_invoice_tolerance_pct" name="similar_invoice_tolerance_pct" class="form-control" value="{{ tolerance_pct }}" required />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-secondary">Save Detection Thresholds</button>
+      </div>
+    </form>
+    {% else %}
+    <p style="font-size:12.5px;color:#64748b;">Current thresholds: Overage {{ threshold_pct }}%, Similar Invoice Tolerance {{ tolerance_pct }}%. Only Administrators can modify thresholds.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Alerts Summary by Category</h2>
+    <a href="{{ url_for('alerts_list') }}" class="btn btn-sm btn-secondary">Open Alert Management</a>
+  </div>
+  {% if category_summary %}
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead><tr><th>Alert Category</th><th>Total Detected</th><th>Active (Pending / Under Review)</th></tr></thead>
+      <tbody>
+        {% for row in category_summary %}
+        <tr>
+          <td><strong>{{ row['alert_category'] }}</strong></td>
+          <td>{{ row['total'] }}</td>
+          <td>{{ row['active'] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No anomalies detected yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

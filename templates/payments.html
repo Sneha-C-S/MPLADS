@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Payment History | MPLADS{% endblock %}
+{% block page_heading %}Payment History{% endblock %}
+{% block page_subheading %}Search claims and review their evidence and verification status{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header"><h2>Payment Records</h2><a href="{{ url_for('add_payment') }}" class="btn btn-primary">Add Payment</a></div>
+  <form method="GET" class="filter-bar">
+    <div class="form-group"><label for="q">Search</label><input id="q" name="q" class="form-control" value="{{ filters.q }}" placeholder="Payment, project, invoice or transaction"></div>
+    <div class="form-group"><label for="project_id">Project</label><select id="project_id" name="project_id" class="form-control"><option value="">All accessible projects</option>{% for p in projects %}<option value="{{ p.project_id }}" {% if filters.project_id == p.project_id %}selected{% endif %}>{{ p.project_id }} — {{ p.project_name }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="admin_review_status">Admin review</label><select id="admin_review_status" name="admin_review_status" class="form-control"><option value="">All statuses</option>{% for status in ['Pending Review', 'Approved', 'Rejected', 'Additional Documents Requested', 'Under Investigation'] %}<option value="{{ status }}" {% if filters.admin_review_status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></div>
+    <div class="form-group"><label for="ai_status">AI assessment</label><select id="ai_status" name="ai_status" class="form-control"><option value="">All assessments</option>{% for status in ['Pending Verification', 'Needs Evidence', 'Flagged - Duplicate', 'Flagged - Suspicious', 'Verified', 'Rejected', 'Additional Docs Requested', 'Under Investigation'] %}<option value="{{ status }}" {% if filters.ai_status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Apply Filters</button><a class="btn btn-outline" href="{{ url_for('payments_list') }}">Clear</a></div>
+  </form>
+  {% if payments %}
+  <div class="table-responsive"><table class="data-table">
+    <thead><tr><th>Payment</th><th>Project</th><th>Contractor / Bill</th><th>Claimed Amount</th><th>Payment Date</th><th>Risk</th><th>AI Assessment</th><th>Admin Review</th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr>
+        <td><a href="{{ url_for('payment_detail', payment_code=p.payment_code) }}"><strong>{{ p.payment_code }}</strong></a></td>
+        <td>{{ p.project_id }}<br><span class="text-muted">{{ p.project_name }}</span></td>
+        <td>{{ p.contractor_name }}<br><span class="text-muted">{{ p.bill_number }}</span></td>
+        <td>{{ p.invoice_amount | inr }}</td><td>{{ p.payment_date }}</td><td>{{ p.risk_score }}/100</td>
+        <td>{{ p.ai_status }}</td><td>{{ p.admin_review_status }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state">No payment records match these filters. Payments are entered manually; no sample payments are created.</div>{% endif %}
+</div>
+{% endblock %}
